@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta name="robots" content="noindex, nofollow">
+<script>
+  const API_URL = 'SEM_VLOZTE_VAS_EXEC_ODKAZ';
+
+  window.google = window.google || {};
+  window.google.script = window.google.script || {};
+
+  function createRunner(successHandler, failureHandler) {
+    return new Proxy({}, {
+      get(target, prop) {
+        if (prop === 'withSuccessHandler') {
+          return (fn) => createRunner(fn, failureHandler);
+        }
+        if (prop === 'withFailureHandler') {
+          return (fn) => createRunner(successHandler, fn);
+        }
+        return (...args) => {
+          fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: prop, args: args })
+          })
+          .then(res => res.json())
+          .then(data => {
+            if (data.status === 'ok') {
+              if (successHandler) successHandler(data.result);
+            } else {
+              const err = new Error(data.message || 'Chyba serveru');
+              if (failureHandler) failureHandler(err);
+              else console.error(err);
+            }
+          })
+          .catch(err => {
+            if (failureHandler) failureHandler(err);
+            else console.error(err);
+          });
+        };
+      }
+    });
+  }
+
+  window.google.script.run = createRunner(null, null);
+</script>
+  <meta charset="UTF-8">
+  <title>Powerlifting Jihlava</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; margin: 0; padding: 12px; color: #1e293b; overflow-x: hidden; max-width: 100%; }
+    .container { max-width: 920px; margin: 0 auto; background: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); width: 100%; }
+    h1 { font-size: 20px; margin-top: 0; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; }
+    h2 { font-size: 16px; margin: 20px 0 10px 0; color: #334155; }
+    .user-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; font-size: 13px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+    .tab-btn { flex: 1 1 auto; min-width: 0; padding: 10px 8px; border: none; background: #e2e8f0; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; text-align: center; }
+    .tab-btn.active { background: #0f172a; color: white; }
+    .form-group { margin-bottom: 16px; }
+    .form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .form-row .form-group { flex: 1 1 200px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #475569; }
+    select, input, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; font-family: inherit; }
+    textarea { resize: vertical; min-height: 120px; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-success { background: #16a34a; color: white; }
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-sm { width: auto; padding: 5px 8px; font-size: 11px; border-radius: 6px; cursor: pointer; font-weight: 600; margin: 2px 2px 2px 0; border: none; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .badge-paid { background: #dcfce7; color: #15803d; }
+    .badge-unpaid { background: #fee2e2; color: #b91c1c; }
+    .badge-oddil { background: #e0f2fe; color: #0369a1; }
+    .badge-clen { background: #fef08a; color: #854d0e; }
+    .badge-role { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; font-size: 11px; margin-right: 3px; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+    .qr-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-top: 15px; text-align: center; }
+    .qr-card img { max-width: 190px; border-radius: 8px; }
+    .alert { padding: 12px; border-radius: 8px; margin-top: 15px; font-size: 14px; }
+    .alert-success { background: #dcfce7; color: #166534; }
+    .alert-danger { background: #fee2e2; color: #991b1b; }
+    .alert-info { background: #e0f2fe; color: #0369a1; }
+    .roster-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .roster-table th, .roster-table td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; font-size: 13px; }
+    .roster-table th { background: #f8fafc; }
+    .clickable-badge { cursor: pointer; user-select: none; }
+    .preview-box { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 12px; border-radius: 8px; font-family: monospace; white-space: pre-wrap; font-size: 13px; margin: 15px 0; }
+    .admin-subnav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+    .admin-subnav button { padding: 6px 10px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
+    .admin-subnav button.active { background: #2563eb; color: white; border-color: #2563eb; }
+    .filter-pills { display: flex; gap: 6px; margin: 10px 0 15px 0; flex-wrap: wrap; }
+    .filter-pill { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; color: #475569; }
+    .filter-pill.active { background: #0f172a; color: white; border-color: #0f172a; }
+    .login-box { max-width: 420px; margin: 20px auto; text-align: center; }
+    .konto-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div id="loading-banner" class="alert alert-info" style="margin-top:0; margin-bottom:15px;">⏳ Načítám klubový portál...</div>
+
+  <div id="login-screen" class="login-box" style="display:none;">
+    <h1 style="border:none; padding-bottom:0; margin-bottom:6px;">Powerlifting Jihlava</h1>
+    <p style="font-size:13px; color:#64748b; margin-top:0; margin-bottom:20px;">Přihlášení do klubového portálu pomocí e-mailu z členské základny.</p>
+    <div id="login-step-1">
+      <div class="form-group" style="text-align:left;"><label>Váš e-mail</label><input type="email" id="login-email" placeholder="jmeno@email.cz"></div>
+      <button id="btn-send-code" class="btn btn-primary" onclick="sendOtpCode()">Poslat přihlašovací kód</button>
+    </div>
+    <div id="login-step-2" style="display:none;">
+      <div class="form-group" style="text-align:left;"><label>6místný kód z e-mailu</label><input type="text" id="login-code" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+      <button id="btn-verify-code" class="btn btn-success" onclick="verifyOtpCode()">Ověřit a přihlásit</button>
+      <button class="btn" style="background:#e2e8f0; color:#334155;" onclick="resetLoginStep()">Zpět / jiný e-mail</button>
+    </div>
+    <div id="login-status" class="alert" style="display:none;"></div>
+  </div>
+
+  <div id="app-main" style="display:none;">
+    <div class="user-bar">
+      <div>Přihlášen: <strong id="user-bar-name"></strong> <span id="user-bar-role" class="badge-role" style="margin-left:6px;"></span></div>
+      <button class="btn-sm" style="background:#e2e8f0; color:#334155;" onclick="doLogout()">Odhlásit se</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="btn-tab-1" onclick="switchTab('tab-entry')">Přihláška</button>
+      <button class="tab-btn" id="btn-tab-2" onclick="switchTab('tab-public-roster')">Přihlášení</button>
+      <button class="tab-btn" id="btn-tab-3" onclick="switchTab('tab-membership-fee')">Roční příspěvek</button>
+      <button class="tab-btn" id="btn-tab-4" style="display:none;" onclick="openAdmin()">🔒 Správce</button>
+    </div>
+
+    <div id="tab-entry">
+      <h1>Přihláška na soutěž</h1>
+      <div class="form-group">
+        <label>Závodník</label>
+        <select id="entry-zavodnik" onchange="handleAthleteChange(); checkExisting();"><option value="">-- Vyber jméno --</option></select>
+      </div>
+      <div id="athlete-fee-banner" style="display:none; margin-bottom:10px;"></div>
+      <div id="athlete-konto-banner" style="display:none; margin-bottom:15px;"></div>
+      <div class="form-group">
+        <label>Soutěž z kalendáře</label>
+        <select id="entry-soutez" onchange="checkExisting()"><option value="">-- Vyber soutěž --</option></select>
+        <div id="entry-deadline-info" style="font-size:12px; color:#64748b; margin-top:5px;"></div>
+      </div>
+      <div id="status-notice" class="alert alert-info" style="display:none; margin-bottom:16px;"></div>
+      <div class="form-group">
+        <label>Váhová kategorie</label>
+        <select id="entry-vaha">
+          <option value="">-- Vyber váhovku --</option>
+          <optgroup label="Muži">
+            <option value="-59 kg">-59 kg</option><option value="-66 kg">-66 kg</option><option value="-74 kg">-74 kg</option><option value="-83 kg">-83 kg</option>
+            <option value="-93 kg">-93 kg</option><option value="-105 kg">-105 kg</option><option value="-120 kg">-120 kg</option><option value="+120 kg">+120 kg</option>
+          </optgroup>
+          <optgroup label="Ženy">
+            <option value="-47 kg">-47 kg</option><option value="-52 kg">-52 kg</option><option value="-57 kg">-57 kg</option><option value="-63 kg">-63 kg</option>
+            <option value="-69 kg">-69 kg</option><option value="-76 kg">-76 kg</option><option value="-84 kg">-84 kg</option><option value="+84 kg">+84 kg</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="form-group"><label>Poznámka (volitelné)</label><input type="text" id="entry-poznamka" placeholder="např. chci jet RAW i EQ"></div>
+      <div id="entry-qr-box" class="qr-card" style="display:none;">
+        <h3 style="margin-top:0; font-size:15px;">Platební QR kód - Startovné</h3>
+        <p style="font-size:13px; color:#64748b; margin:4px 0 12px 0;" id="entry-qr-desc"></p>
+        <img id="entry-qr-img" src="" alt="QR kód startovné">
+      </div>
+      <button id="btn-submit" class="btn btn-primary" onclick="submitRegistration()">Odeslat přihlášku</button>
+      <button id="btn-cancel" class="btn btn-danger" style="display:none;" onclick="cancelRegistration()">Odhlásit se ze závodu</button>
+      <div id="entry-status" class="alert" style="display:none;"></div>
+    </div>
+
+    <div id="tab-public-roster" style="display:none;">
+      <h1>Přihlášení na soutěž</h1>
+      <div class="form-group"><label>Zvol soutěž</label><select id="public-soutez-select" onchange="renderPublicRoster()"><option value="">-- Vyber soutěž --</option></select></div>
+      <div style="margin-bottom:10px;"><label style="font-weight:normal; font-size:13px; cursor:pointer;"><input type="checkbox" id="public-include-archive" onchange="refreshSoutezDropdowns()" style="width:auto;"> Zobrazit i proběhlé soutěže (Archiv)</label></div>
+      <div id="public-roster-box" style="display:none; overflow-x:auto;">
+        <table class="roster-table"><thead><tr><th>Závodník</th><th>Váha</th><th>Startovné</th></tr></thead><tbody id="public-roster-body"></tbody></table>
+      </div>
+    </div>
+
+    <div id="tab-membership-fee" style="display:none;">
+      <h1>Roční příspěvek a moje konto</h1>
+      <div class="form-group"><label>Zvol jméno</label><select id="fee-zavodnik-select" onchange="renderFeeDetails()"><option value="">-- Vyber jméno --</option></select></div>
+      <div id="fee-status-result" style="display:none;">
+        <div id="fee-badge-container" style="margin:15px 0;"></div>
+        <div id="fee-history-list" style="font-size:13px; color:#475569; margin-bottom:15px;"></div>
+        <div id="fee-konto-detail" class="konto-box" style="margin-bottom:15px;"></div>
+        <div id="fee-qr-card" class="qr-card">
+          <h3 style="margin-top:0; font-size:15px;">QR kód pro úhradu ročního příspěvku</h3>
+          <p style="font-size:13px; color:#64748b;" id="fee-qr-info"></p>
+          <img id="fee-qr-img" src="" alt="QR kód příspěvky">
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-admin" style="display:none;">
+      <h1>Administrace klubu</h1>
+      <div style="background:#e0f2fe; border:1px solid #bae6fd; border-radius:10px; padding:12px 16px; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div><strong style="color:#0369a1; font-size:14px;">🏦 Fio banka synchronizace</strong></div>
+        <button id="btn-fio-sync" class="btn btn-primary" style="width:auto; margin:0; padding:8px 14px; font-size:13px;" onclick="triggerFioSync()">🔄 Zkontrolovat banku</button>
+      </div>
+      <div id="fio-status-alert" class="alert" style="display:none; margin-bottom:15px;"></div>
+
+      <div class="admin-subnav">
+        <button class="active" id="btn-sub-souteze" onclick="switchAdminSub('souteze')">Soutěže a přihlášky</button>
+        <button id="btn-sub-clenove" onclick="switchAdminSub('clenove')">Členské příspěvky</button>
+        <button id="btn-sub-konto" onclick="switchAdminSub('konto')">💰 Konto členů</button>
+        <button id="btn-sub-cestaky" onclick="switchAdminSub('cestaky')">🚗 Cesťáky</button>
+        <button id="btn-sub-zakladna" onclick="switchAdminSub('zakladna')">👥 Členská základna</button>
+        <button id="btn-sub-email" onclick="switchAdminSub('email')">✉️ Hromadný e-mail</button>
+      </div>
+
+      <div id="admin-sec-souteze">
+        <div class="form-group"><label>Vyber soutěž</label><select id="admin-soutez" onchange="renderAdminRoster()"><option value="">-- Vyber soutěž --</option></select></div>
+        <div id="admin-details" style="display:none;">
+          <div style="overflow-x:auto;">
+            <table class="roster-table" id="admin-roster">
+              <thead><tr><th>Jméno</th><th>Rok</th><th>Váha</th><th>Startovné</th><th>Zadal</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="form-group" style="margin-top:15px;"><label>Vedoucí výpravy</label><input type="text" id="admin-vedouci" placeholder="např. Tomáš Šárik" oninput="updateMailPreview()"></div>
+          <div class="form-group"><label>E-mail příjemce</label><input type="email" id="admin-email" value="prihlasky@powerlifting.cz"></div>
+          <div id="email-preview" class="preview-box"></div>
+          <button class="btn btn-success" onclick="sendOfficialMail()">Odeslat oficiální přihlášku mailem</button>
+          <div id="admin-status" class="alert" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div id="admin-sec-clenove" style="display:none;">
+        <h2>Přehled úhrad ročních příspěvků</h2>
+        <div style="overflow-x:auto;"><table class="roster-table" id="admin-members-table"><thead><tr><th>Závodník</th><th>Stav</th><th>Historie</th><th>Akce</th></tr></thead><tbody></tbody></table></div>
+      </div>
+
+      <div id="admin-sec-konto" style="display:none;">
+        <h2>Konto členů (dluhy a kredity)</h2>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:14px; margin-bottom:18px;">
+          <strong>+ Ruční zápis na konto</strong>
+          <div class="form-row" style="margin-top:10px;">
+            <div class="form-group"><label>Člen</label><select id="konto-zavodnik"><option value="">-- Vyber člena --</option></select></div>
+            <div class="form-group"><label>Částka Kč (+ kredit / - dluh)</label><input type="number" id="konto-castka" placeholder="např. 500 nebo -500"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Typ</label><select id="konto-typ"><option value="Vyrovnání">Vyrovnání</option><option value="Cesťák">Cesťák</option><option value="Startovné">Startovné</option><option value="Příspěvek">Příspěvek</option><option value="Ruční úprava">Ruční úprava</option></select></div>
+            <div class="form-group"><label>Poznámka</label><input type="text" id="konto-poznamka" placeholder="např. Hotovost"></div>
+          </div>
+          <button class="btn btn-primary" onclick="submitManualKonto()">Zapsat pohyb na konto</button>
+          <div id="konto-form-status" class="alert" style="display:none;"></div>
+        </div>
+        <div style="overflow-x:auto;"><table class="roster-table"><thead><tr><th>Člen</th><th>Zůstatek</th><th>Historie</th></tr></thead><tbody id="admin-konto-tbody"></tbody></table></div>
+      </div>
+
+      <div id="admin-sec-cestaky" style="display:none;">
+        <h2>Cestovní příkazy</h2>
+        <div class="form-row">
+          <div class="form-group"><label>Závodník / Řidič</label><select id="cp-zavodnik"><option value="">-- Vyber --</option></select></div>
+          <div class="form-group"><label>Soutěž</label><select id="cp-soutez" onchange="autoFillCpDate()"><option value="">-- Vyber --</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Datum cesty</label><input type="text" id="cp-datum" placeholder="14.11.2026"></div>
+          <div class="form-group"><label>Vozidlo a SPZ</label><input type="text" id="cp-vozidlo" placeholder="5J1 2345"></div>
+        </div>
+        <div class="form-group"><label>Trasa</label><input type="text" id="cp-trasa" value="Jihlava - místo konání soutěže a zpět"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Kilometry celkem</label><input type="number" id="cp-km" oninput="calculateCpTotal()"></div>
+          <div class="form-group"><label>Sazba (Kč/km)</label><input type="number" step="0.5" id="cp-sazba" value="4.0" oninput="calculateCpTotal()"></div>
+        </div>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:12px; font-weight:600;">Výsledná částka: <span id="cp-total-display" style="color:#2563eb;">0 Kč</span></div>
+        <div class="form-group"><label style="cursor:pointer;"><input type="checkbox" id="cp-na-konto" style="width:auto; margin-right:6px;"> Nevyplácet, připsat na konto člena</label></div>
+        <div class="form-group"><label>Poznámka</label><input type="text" id="cp-poznamka"></div>
+        <button id="btn-cp-save" class="btn btn-success" onclick="generateAndSaveTravelOrder()">💾 Uložit na Disk a otevřít PDF</button>
+        <div id="cp-status" class="alert" style="display:none;"></div>
+      </div>
+
+      <div id="admin-sec-zakladna" style="display:none;">
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:16px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <strong>📊 Oficiální výkaz pro ČSST (.xlsx)</strong>
+          <button id="btn-csst-export" class="btn btn-primary" style="width:auto; margin:0; padding:10px 18px;" onclick="downloadOfficialCsstExcel()">📥 Stáhnout Excel (.xlsx)</button>
+        </div>
+        <div id="csst-export-status" class="alert" style="display:none; margin-bottom:15px;"></div>
+
+        <h2>Aktivní členská základna</h2>
+        <div class="filter-pills">
+          <button class="filter-pill active" id="pill-all" onclick="filterMemberList('all')">Všichni</button>
+          <button class="filter-pill" id="pill-zavodnici" onclick="filterMemberList('zavodnici')">Závodníci</button>
+          <button class="filter-pill" id="pill-clenove" onclick="filterMemberList('clenove')">Běžní členové</button>
+          <button class="filter-pill" id="pill-oddil" onclick="filterMemberList('oddil')">Oddíl</button>
+        </div>
+        <div style="overflow-x:auto;"><table class="roster-table"><thead><tr><th>Jméno</th><th>Kontakt</th><th>Město</th><th>Role</th><th>Režim</th><th>Správa</th></tr></thead><tbody id="all-members-tbody"></tbody></table></div>
+
+        <h2 style="margin-top:30px;">+ Nový člen</h2>
+        <div class="form-row"><div class="form-group"><label>Jméno *</label><input type="text" id="m-jmeno"></div><div class="form-group"><label>Příjmení *</label><input type="text" id="m-prijmeni"></div></div>
+        <div class="form-row"><div class="form-group"><label>RČ *</label><input type="text" id="m-rc"></div><div class="form-group"><label>E-mail</label><input type="email" id="m-mail"></div></div>
+        <div class="form-row"><div class="form-group"><label>Ulice</label><input type="text" id="m-ulice"></div><div class="form-group"><label>Město</label><input type="text" id="m-mesto"></div><div class="form-group" style="max-width:120px;"><label>PSČ</label><input type="text" id="m-psc"></div></div>
+        <div class="form-group"><label>Telefon</label><input type="text" id="m-telefon"></div>
+        <div style="background:#f1f5f9; padding:12px; border-radius:8px; margin-bottom:15px;">
+          <div style="display:flex; gap:15px; flex-wrap:wrap; margin-bottom:10px;">
+            <label style="font-weight:normal;"><input type="checkbox" id="m-is-zavodnik" style="width:auto;" checked> Závodník</label>
+            <label style="font-weight:normal;"><input type="checkbox" id="m-is-trener" style="width:auto;"> Trenér</label>
+            <label style="font-weight:normal;"><input type="checkbox" id="m-is-rozhodci" style="width:auto;"> Rozhodčí</label>
+          </div>
+          <select id="m-rezim" style="background:#fff;"><option value="ZAVODNIK">Závodník (1 300 Kč)</option><option value="CLEN">Běžný člen (700 Kč)</option><option value="ODDIL">Hrazeno oddílem (0 Kč)</option></select>
+        </div>
+        <button id="btn-save-member" class="btn btn-success" onclick="saveNewMember()">💾 Uložit člena</button>
+        <div id="m-status" class="alert" style="display:none;"></div>
+      </div>
+
+      <div id="admin-sec-email" style="display:none;">
+        <h2>✉️ Hromadný e-mail členům</h2>
+        <div id="bulk-quota-box" class="alert alert-info" style="margin-top:0; margin-bottom:15px;">⏳ Načítám počet příjemců a zbývající kvótu...</div>
+        <div class="form-group">
+          <label>Komu odeslat (skrytá kopie BCC)</label>
+          <select id="bulk-group" onchange="handleBulkGroupChange()">
+            <option value="zavodnici">Jen závodníci (aktivní)</option>
+            <option value="all">Všichni aktivní členové</option>
+            <option value="dluznici">Dlužníci na ročních příspěvcích</option>
+            <option value="soutez">Přihlášení na konkrétní soutěž</option>
+          </select>
+        </div>
+        <div class="form-group" id="bulk-soutez-wrap" style="display:none;">
+          <label>Vyber soutěž</label>
+          <select id="bulk-soutez" onchange="previewBulkEmail()"><option value="">-- Vyber soutěž --</option></select>
+        </div>
+        <div class="form-group"><label>Předmět e-mailu</label><input type="text" id="bulk-subject" placeholder="např. Informace k nadcházejícím závodům"></div>
+        <div class="form-group"><label>Text zprávy</label><textarea id="bulk-body" placeholder="Dobrý den,..."></textarea></div>
+        <button id="btn-bulk-send" class="btn btn-primary" onclick="sendBulkEmail()">📨 Odeslat hromadný e-mail</button>
+        <div id="bulk-status" class="alert" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var authToken = localStorage.getItem('pj_auth_token') || '';
+  var currentUser = null, appData = null, currentEntries = [], cachedAllMembers = [], activeMemberFilter = 'all';
+
+  function cleanStr(s) { return String(s || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ' ').toLowerCase().trim(); }
+  function getStartovneFee(soutez, ind) { var c = cleanStr(soutez); return (c.indexOf('druz') !== -1 || c.indexOf('mrtv') !== -1 || c.indexOf('deadlift') !== -1) ? 500 : (Number(ind) || 500); }
+  function normalizeWeight(v) {
+    if (!v) return '';
+    var s = String(v).trim().replace(/^'/, '');
+    if (s === '120' || s === '120 kg' || s === '+120' || s === '+120kg') return '+120 kg';
+    if (s === '84' || s === '84 kg' || s === '+84' || s === '+84kg') return '+84 kg';
+    return s;
+  }
+
+  window.onload = loadPortalData;
+
+  function loadPortalData() {
+    document.getElementById('loading-banner').style.display = 'block';
+    google.script.run.withSuccessHandler(initApp).withFailureHandler(function(err) {
+      var b = document.getElementById('loading-banner'); b.className = 'alert alert-danger'; b.innerHTML = '❌ Chyba: ' + err.message;
+    }).getInitialData(authToken);
+  }
+
+  function sendOtpCode() {
+    var email = document.getElementById('login-email').value.trim(), status = document.getElementById('login-status'), btn = document.getElementById('btn-send-code');
+    if (!email) { status.className = 'alert alert-danger'; status.textContent = 'Zadejte e-mail.'; status.style.display = 'block'; return; }
+    btn.disabled = true; btn.textContent = '⏳ Odesílám...'; status.style.display = 'none';
+    google.script.run.withSuccessHandler(function(res) {
+      btn.disabled = false; btn.textContent = 'Poslat přihlašovací kód';
+      if (res && res.success) {
+        document.getElementById('login-step-1').style.display = 'none';
+        document.getElementById('login-step-2').style.display = 'block';
+        status.className = 'alert alert-success'; status.textContent = res.message; status.style.display = 'block';
+      } else { status.className = 'alert alert-danger'; status.textContent = res ? res.message : 'Chyba.'; status.style.display = 'block'; }
+    }).requestLoginCode(email);
+  }
+
+  function verifyOtpCode() {
+    var email = document.getElementById('login-email').value.trim(), code = document.getElementById('login-code').value.trim(), status = document.getElementById('login-status'), btn = document.getElementById('btn-verify-code');
+    btn.disabled = true; btn.textContent = '⏳ Ověřuji...'; status.style.display = 'none';
+    google.script.run.withSuccessHandler(function(res) {
+      btn.disabled = false; btn.textContent = 'Ověřit a přihlásit';
+      if (res && res.success) {
+        authToken = res.token; localStorage.setItem('pj_auth_token', authToken);
+        document.getElementById('login-screen').style.display = 'none'; loadPortalData();
+      } else { status.className = 'alert alert-danger'; status.textContent = res ? res.message : 'Neplatný kód.'; status.style.display = 'block'; }
+    }).verifyLoginCode(email, code);
+  }
+
+  function resetLoginStep() { document.getElementById('login-step-2').style.display = 'none'; document.getElementById('login-step-1').style.display = 'block'; document.getElementById('login-status').style.display = 'none'; }
+  function doLogout() { google.script.run.logoutSession(authToken); authToken = ''; localStorage.removeItem('pj_auth_token'); document.getElementById('app-main').style.display = 'none'; document.getElementById('login-screen').style.display = 'block'; resetLoginStep(); }
+
+  function initApp(data) {
+    document.getElementById('loading-banner').style.display = 'none';
+    if (!data || !data.authenticated) { localStorage.removeItem('pj_auth_token'); authToken = ''; document.getElementById('app-main').style.display = 'none'; document.getElementById('login-screen').style.display = 'block'; return; }
+    appData = data; currentUser = data.user;
+    document.getElementById('login-screen').style.display = 'none'; document.getElementById('app-main').style.display = 'block';
+    document.getElementById('user-bar-name').textContent = currentUser.profiles.join(', ');
+    document.getElementById('user-bar-role').textContent = currentUser.role === 'admin' ? 'Správce' : (currentUser.role === 'koordinator' ? 'Koordinátor' : 'Člen');
+    document.getElementById('btn-tab-4').style.display = (currentUser.role === 'admin' ? 'inline-block' : 'none');
+
+    var zS = document.getElementById('entry-zavodnik'), fS = document.getElementById('fee-zavodnik-select'), cpS = document.getElementById('cp-zavodnik'), kS = document.getElementById('konto-zavodnik');
+    zS.innerHTML = fS.innerHTML = cpS.innerHTML = kS.innerHTML = '<option value="">-- Vyber --</option>';
+    var allowed = currentUser.profiles.map(cleanStr), canAll = (currentUser.role === 'admin' || currentUser.role === 'koordinator'), mine = [];
+    data.zavodnici.forEach(function(z) {
+      var opt = document.createElement('option'); opt.value = z.jmeno; opt.textContent = z.jmeno;
+      cpS.appendChild(opt.cloneNode(true)); kS.appendChild(opt.cloneNode(true));
+      var isM = allowed.indexOf(cleanStr(z.jmeno)) !== -1;
+      if (canAll || isM) { zS.appendChild(opt.cloneNode(true)); fS.appendChild(opt.cloneNode(true)); if (isM) mine.push(z.jmeno); }
+    });
+    if (!canAll && mine.length === 1) { zS.value = mine[0]; fS.value = mine[0]; handleAthleteChange(); renderFeeDetails(); }
+    refreshSoutezDropdowns();
+    if (currentUser.role === 'admin') renderAdminMembersTable();
+  }
+
+  function generateSpaydQr(iban, amount, msg) {
+    return "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + encodeURIComponent("SPD*1.0*ACC:" + iban + "*AM:" + amount + ".00*CC:CZK*MSG:" + msg.normalize("NFD").replace(/[\u0300-\u036f]/g, "").substring(0, 60));
+  }
+
+  function refreshSoutezDropdowns() {
+    if (!appData) return;
+    var arch = document.getElementById('public-include-archive').checked;
+    var s1 = document.getElementById('entry-soutez'), s2 = document.getElementById('public-soutez-select'), s3 = document.getElementById('admin-soutez'), s4 = document.getElementById('cp-soutez'), s5 = document.getElementById('bulk-soutez');
+    s1.innerHTML = s2.innerHTML = s3.innerHTML = s4.innerHTML = s5.innerHTML = '<option value="">-- Vyber soutěž --</option>';
+    appData.souteze.forEach(function(s) {
+      if (s.aktivni) { var o = document.createElement('option'); o.value = s.nazev; o.textContent = s.nazev + (s.datum ? ' (' + s.datum + ')' : ''); s1.appendChild(o); }
+      if (s.aktivni || arch) { var o2 = document.createElement('option'); o2.value = s.nazev; o2.textContent = s.nazev + (s.aktivni ? '' : ' [Archiv]'); s2.appendChild(o2); s3.appendChild(o2.cloneNode(true)); s4.appendChild(o2.cloneNode(true)); s5.appendChild(o2.cloneNode(true)); }
+    });
+  }
+
+  function switchTab(id) {
+    ['tab-entry', 'tab-public-roster', 'tab-membership-fee', 'tab-admin'].forEach(function(t, i) {
+      document.getElementById(t).style.display = (t === id ? 'block' : 'none');
+      document.getElementById('btn-tab-' + (i + 1)).className = 'tab-btn' + (t === id ? ' active' : '');
+    });
+  }
+  function openAdmin() { if (currentUser && currentUser.role === 'admin') { switchTab('tab-admin'); loadAllMembers(); } }
+  function switchAdminSub(sec) {
+    ['souteze', 'clenove', 'konto', 'cestaky', 'zakladna', 'email'].forEach(function(s) {
+      document.getElementById('admin-sec-' + s).style.display = (s === sec ? 'block' : 'none');
+      document.getElementById('btn-sub-' + s).className = (s === sec ? 'active' : '');
+    });
+    if (sec === 'zakladna' && !cachedAllMembers.length) loadAllMembers();
+    if (sec === 'konto') loadAdminKonto();
+    if (sec === 'email') previewBulkEmail();
+  }
+
+  function handleBulkGroupChange() {
+    var g = document.getElementById('bulk-group').value;
+    document.getElementById('bulk-soutez-wrap').style.display = (g === 'soutez' ? 'block' : 'none');
+    previewBulkEmail();
+  }
+
+  function previewBulkEmail() {
+    var g = document.getElementById('bulk-group').value;
+    var s = document.getElementById('bulk-soutez').value;
+    var box = document.getElementById('bulk-quota-box');
+    box.className = 'alert alert-info';
+    box.textContent = '⏳ Zjišťuji počet příjemců a zbývající kvótu...';
+    google.script.run.withSuccessHandler(function(res) {
+      if (!res) return;
+      var ok = (res.count + 1 <= res.quota);
+      box.className = 'alert ' + (ok ? 'alert-info' : 'alert-danger');
+      box.innerHTML = '📧 Příjemců ve vybrané skupině: <strong>' + res.count + '</strong> | Zbývající denní kvóta Googlu: <strong>' + res.quota + '</strong>';
+    }).adminPreviewBulkEmail(authToken, g, s);
+  }
+
+  function sendBulkEmail() {
+    var g = document.getElementById('bulk-group').value;
+    var s = document.getElementById('bulk-soutez').value;
+    var sub = document.getElementById('bulk-subject').value.trim();
+    var body = document.getElementById('bulk-body').value.trim();
+    var st = document.getElementById('bulk-status');
+    var btn = document.getElementById('btn-bulk-send');
+
+    if (g === 'soutez' && !s) { st.className = 'alert alert-danger'; st.textContent = 'Vyberte soutěž.'; st.style.display = 'block'; return; }
+    if (!sub || !body) { st.className = 'alert alert-danger'; st.textContent = 'Vyplňte předmět i text zprávy.'; st.style.display = 'block'; return; }
+    if (!confirm('Opravdu odeslat hromadný e-mail vybrané skupině?')) return;
+
+    btn.disabled = true; btn.textContent = '⏳ Odesílám...'; st.style.display = 'none';
+    google.script.run.withSuccessHandler(function(res) {
+      btn.disabled = false; btn.textContent = '📨 Odeslat hromadný e-mail';
+      st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger');
+      st.textContent = res ? res.message : 'Chyba při odesílání.';
+      st.style.display = 'block';
+      if (res && res.success) {
+        document.getElementById('bulk-subject').value = '';
+        document.getElementById('bulk-body').value = '';
+        previewBulkEmail();
+      }
+    }).adminSendBulkEmail(authToken, { groupType: g, soutezNazev: s, subject: sub, body: body });
+  }
+
+  function formatKontoBadge(z) {
+    if (z > 0) return '<span class="badge badge-paid">Konto: +' + z + ' Kč (kredit)</span>';
+    if (z < 0) return '<span class="badge badge-unpaid">Konto: ' + z + ' Kč (dluh)</span>';
+    return '<span class="badge badge-oddil">Konto: 0 Kč</span>';
+  }
+
+  function handleAthleteChange() {
+    var jm = document.getElementById('entry-zavodnik').value, b = document.getElementById('athlete-fee-banner'), kb = document.getElementById('athlete-konto-banner');
+    if (!jm || !appData) { b.style.display = kb.style.display = 'none'; checkExisting(); return; }
+    var a = appData.zavodnici.find(function(z) { return z.jmeno === jm; });
+    if (a) {
+      b.style.display = 'block';
+      b.innerHTML = a.zaplacenoAktualniRok ? '<span class="badge badge-paid">✓ Příspěvek ' + appData.aktualniRok + ' ZAPLACEN</span>' : '<span class="badge badge-unpaid">! Příspěvek ' + appData.aktualniRok + ' NEUHRAZEN</span>';
+      kb.style.display = a.kontoZustatek !== 0 ? 'block' : 'none';
+      if (a.kontoZustatek !== 0) kb.innerHTML = formatKontoBadge(a.kontoZustatek);
+    }
+    checkExisting();
+  }
+
+  function checkExisting() {
+    var jm = document.getElementById('entry-zavodnik').value, s = document.getElementById('entry-soutez').value;
+    var notice = document.getElementById('status-notice'), btnC = document.getElementById('btn-cancel'), btnS = document.getElementById('btn-submit'), qr = document.getElementById('entry-qr-box'), dl = document.getElementById('entry-deadline-info');
+    document.getElementById('entry-status').style.display = 'none';
+    var comp = appData ? appData.souteze.find(function(x) { return x.nazev === s; }) : null;
+    dl.innerHTML = (comp && comp.uzaverka) ? '📅 Uzávěrka: <strong>' + comp.uzaverka + '</strong>' : '';
+    if (!jm || !s || !appData) { notice.style.display = btnC.style.display = qr.style.display = 'none'; btnS.textContent = 'Odeslat přihlášku'; return; }
+
+    var a = appData.zavodnici.find(function(z) { return z.jmeno === jm; });
+    var c = getStartovneFee(s, a ? a.sazbaStartovneho : 500);
+    document.getElementById('entry-qr-desc').textContent = 'Startovné: ' + jm + ' (' + c + ' Kč)';
+    document.getElementById('entry-qr-img').src = generateSpaydQr(appData.iban, c, jm + ' startovne ' + s);
+    qr.style.display = 'block';
+
+    google.script.run.withSuccessHandler(function(res) {
+      if (res && res.exists) {
+        var v = normalizeWeight(res.vaha);
+        notice.textContent = 'ℹ️ Přihlášen ve váhovce ' + v + (res.zaplacenoStartovne ? ' (UHRAZENO)' : ' (NEUHRAZENO)');
+        notice.style.display = btnC.style.display = 'block'; btnS.textContent = 'Aktualizovat přihlášku';
+        if (v) document.getElementById('entry-vaha').value = v;
+        if (res.poznamka) document.getElementById('entry-poznamka').value = res.poznamka;
+      } else { notice.style.display = btnC.style.display = 'none'; btnS.textContent = 'Odeslat přihlášku'; }
+    }).checkExistingEntry(authToken, jm, s);
+  }
+
+  function submitRegistration() {
+    var jm = document.getElementById('entry-zavodnik').value, s = document.getElementById('entry-soutez').value, v = document.getElementById('entry-vaha').value, p = document.getElementById('entry-poznamka').value, st = document.getElementById('entry-status');
+    if (!jm || !s || !v) { st.className = 'alert alert-danger'; st.textContent = 'Vyplňte jméno, soutěž i váhovku.'; st.style.display = 'block'; return; }
+    google.script.run.withSuccessHandler(function() {
+      google.script.run.withSuccessHandler(function(res) {
+        st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger');
+        st.textContent = (res && res.success) ? 'Přihláška uložena!' : (res ? res.message : 'Chyba.');
+        st.style.display = 'block'; checkExisting();
+      }).submitEntry(authToken, { jmeno: jm, soutez: s, vaha: v, poznamka: p });
+    }).cancelEntry(authToken, jm, s);
+  }
+
+  function cancelRegistration() {
+    var jm = document.getElementById('entry-zavodnik').value, s = document.getElementById('entry-soutez').value, st = document.getElementById('entry-status');
+    if (!confirm('Odhlásit ' + jm + ' ze soutěže ' + s + '?')) return;
+    google.script.run.withSuccessHandler(function(res) {
+      st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger');
+      st.textContent = (res && res.success) ? 'Odhlášeno.' : (res ? res.message : 'Chyba.');
+      st.style.display = 'block'; checkExisting();
+    }).cancelEntry(authToken, jm, s);
+  }
+
+  function renderPublicRoster() {
+    var s = document.getElementById('public-soutez-select').value, box = document.getElementById('public-roster-box'), tb = document.getElementById('public-roster-body');
+    if (!s) { box.style.display = 'none'; return; }
+    google.script.run.withSuccessHandler(function(entries) {
+      tb.innerHTML = (!entries || !entries.length) ? '<tr><td colspan="3" style="text-align:center; color:#94a3b8;">Nikdo není přihlášen.</td></tr>' : '';
+      (entries || []).forEach(function(e, i) {
+        var c = getStartovneFee(s, e.sazba || 500), qr = generateSpaydQr(appData.iban, c, e.jmeno + ' startovne ' + s);
+        var pl = e.startovneZaplaceno ? '<span class="badge badge-paid">Zaplaceno ✓</span>' :
+          '<span class="badge badge-unpaid">Nezaplaceno</span> <button class="btn-sm" style="background:#0284c7; color:white;" onclick="toggleRowQr(' + i + ')">QR (' + c + ' Kč)</button><div id="row-qr-' + i + '" style="display:none; margin-top:8px; text-align:center;"><img src="' + qr + '" style="max-width:150px;"></div>';
+        tb.innerHTML += '<tr><td><strong>' + e.jmeno + '</strong></td><td>' + normalizeWeight(e.vaha) + '</td><td>' + pl + '</td></tr>';
+      });
+      box.style.display = 'block';
+    }).getEntriesForCompetition(authToken, s);
+  }
+  function toggleRowQr(i) { var el = document.getElementById('row-qr-' + i); if (el) el.style.display = (el.style.display === 'none' ? 'block' : 'none'); }
+
+  function renderFeeDetails() {
+    var jm = document.getElementById('fee-zavodnik-select').value, box = document.getElementById('fee-status-result');
+    if (!jm || !appData) { box.style.display = 'none'; return; }
+    var a = appData.zavodnici.find(function(z) { return z.jmeno === jm; });
+    if (!a) return;
+    document.getElementById('fee-badge-container').innerHTML = a.zaplacenoAktualniRok ? '<span class="badge badge-paid">✓ Příspěvek ' + appData.aktualniRok + ' ZAPLACEN</span>' : '<span class="badge badge-unpaid">! Příspěvek ' + appData.aktualniRok + ' NEUHRAZEN</span>';
+    document.getElementById('fee-qr-card').style.display = a.zaplacenoAktualniRok ? 'none' : 'block';
+    document.getElementById('fee-history-list').innerHTML = 'Uhrazené roky: <strong>' + (a.zaplaceneRoky.length ? a.zaplaceneRoky.join(', ') : 'Žádné') + '</strong>';
+    var kh = '<strong>Konto:</strong> ' + formatKontoBadge(a.kontoZustatek);
+    (a.kontoPohyby || []).slice(0, 6).forEach(function(p) { kh += '<div style="font-size:12px; margin-top:4px;">' + p.datum + ' | <strong>' + (p.castka > 0 ? '+' : '') + p.castka + ' Kč</strong> | ' + p.typ + (p.poznamka ? ' (' + p.poznamka + ')' : '') + '</div>'; });
+    document.getElementById('fee-konto-detail').innerHTML = kh;
+    document.getElementById('fee-qr-info').textContent = 'Příspěvek ' + appData.aktualniRok + ': ' + appData.castkaPrispevky + ' Kč (' + jm + ')';
+    document.getElementById('fee-qr-img').src = generateSpaydQr(appData.iban, appData.castkaPrispevky, jm + " prispevky " + appData.aktualniRok);
+    box.style.display = 'block';
+  }
+
+  function renderAdminRoster() {
+    var s = document.getElementById('admin-soutez').value, det = document.getElementById('admin-details');
+    if (!s) { det.style.display = 'none'; return; }
+    google.script.run.withSuccessHandler(function(entries) {
+      currentEntries = entries || [];
+      var tb = document.querySelector('#admin-roster tbody'); tb.innerHTML = '';
+      currentEntries.forEach(function(e) {
+        e.vaha = normalizeWeight(e.vaha);
+        var c = getStartovneFee(s, e.sazba || 500);
+        var kb = e.startovneZaplaceno ? '' : ' <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="chargeEntryToKonto(' + e.rowIndex + ',\'' + e.jmeno.replace(/'/g, "\\'") + '\',\'' + s.replace(/'/g, "\\'") + '\',' + c + ')">Na konto (-' + c + ')</button>';
+        tb.innerHTML += '<tr><td>' + e.jmeno + '</td><td>' + e.rok + '</td><td>' + e.vaha + '</td><td><span class="badge ' + (e.startovneZaplaceno ? 'badge-paid' : 'badge-unpaid') + ' clickable-badge" onclick="adminTogglePay(' + e.rowIndex + ',' + e.startovneZaplaceno + ')">' + (e.startovneZaplaceno ? 'Zaplaceno ✓' : 'Nezaplaceno ✗') + '</span>' + kb + '</td><td><span style="font-size:12px; color:#475569;">' + (e.zadal || '–') + '</span></td></tr>';
+      });
+      det.style.display = 'block'; updateMailPreview();
+    }).getEntriesForCompetition(authToken, s);
+  }
+  function adminTogglePay(r, st) { google.script.run.withSuccessHandler(renderAdminRoster).togglePaymentStatus(authToken, r, st); }
+  function chargeEntryToKonto(r, jm, s, c) { if (confirm('Zapsat ' + jm + ' na konto -' + c + ' Kč?')) google.script.run.withSuccessHandler(function() { renderAdminRoster(); loadAdminKonto(); }).adminChargeEntryToKonto(authToken, r, jm, s, c); }
+
+  function updateMailPreview() {
+    var s = document.getElementById('admin-soutez').value, v = document.getElementById('admin-vedouci').value || '[VEDOUCÍ]';
+    var t = 'Dobrý den,\n\npřihlašuji tyto závodníky na soutěž: ' + s + '\n\n';
+    currentEntries.forEach(function(z, i) { t += (i + 1) + '. ' + z.jmeno + ' | nar. ' + z.rok + ' | ' + normalizeWeight(z.vaha) + '\n'; });
+    document.getElementById('email-preview').textContent = t + '\nVedoucí výpravy: ' + v + '\n\nDíky,\nTomáš Šárik';
+  }
+  function sendOfficialMail() {
+    var r = document.getElementById('admin-email').value, s = document.getElementById('admin-soutez').value, v = document.getElementById('admin-vedouci').value, st = document.getElementById('admin-status');
+    if (!r || !v) { st.className = 'alert alert-danger'; st.textContent = 'Zadejte e-mail i vedoucího.'; st.style.display = 'block'; return; }
+    google.script.run.withSuccessHandler(function() { st.className = 'alert alert-success'; st.textContent = 'Odesláno!'; st.style.display = 'block'; }).sendOfficialEmail(authToken, { emailRecipient: r, soutez: s, vedouci: v, zavodnici: currentEntries });
+  }
+
+  function renderAdminMembersTable() {
+    var tb = document.querySelector('#admin-members-table tbody'); if (!tb || !appData) return; tb.innerHTML = '';
+    appData.zavodnici.forEach(function(z) {
+      var jm = z.jmeno.replace(/'/g, "\\'");
+      tb.innerHTML += '<tr><td><strong>' + z.jmeno + '</strong></td><td>' + (z.zaplacenoAktualniRok ? '<span class="badge badge-paid">' + appData.aktualniRok + ' ✓</span>' : '<span class="badge badge-unpaid">DLUH</span>') + '</td><td>' + (z.zaplaceneRoky.join(', ') || '–') + '</td><td><button class="btn-sm btn-primary" onclick="recordFee(\'' + jm + '\',' + appData.aktualniRok + ')">+ ' + appData.aktualniRok + '</button> <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="payFeeFromKonto(\'' + jm + '\',' + appData.aktualniRok + ')">Z konta</button> <button class="btn-sm" style="background:#e2e8f0;" onclick="recordFee(\'' + jm + '\',' + (appData.aktualniRok + 1) + ')">+ ' + (appData.aktualniRok + 1) + '</button></td></tr>';
+    });
+  }
+  function recordFee(jm, r) { if (confirm('Zapsat ' + r + ' pro ' + jm + '?')) google.script.run.withSuccessHandler(loadPortalData).addMembershipPayment(authToken, jm, r, appData.castkaPrispevky); }
+  function payFeeFromKonto(jm, r) { if (confirm('Uhradit ' + r + ' pro ' + jm + ' z konta?')) google.script.run.withSuccessHandler(loadPortalData).adminPayFeeFromKonto(authToken, jm, r, appData.castkaPrispevky); }
+
+  function loadAdminKonto() {
+    var tb = document.getElementById('admin-konto-tbody'); if (!tb) return;
+    google.script.run.withSuccessHandler(function(list) {
+      tb.innerHTML = (!list || !list.length) ? '<tr><td colspan="3" style="text-align:center; color:#94a3b8;">Žádné pohyby.</td></tr>' : '';
+      (list || []).forEach(function(it) {
+        var h = it.pohyby.slice(0, 5).map(function(p) { return '<div style="font-size:12px;">' + p.datum + ' | <strong>' + (p.castka > 0 ? '+' : '') + p.castka + ' Kč</strong> | ' + p.typ + (p.poznamka ? ' (' + p.poznamka + ')' : '') + '</div>'; }).join('');
+        tb.innerHTML += '<tr><td><strong>' + it.jmeno + '</strong></td><td>' + formatKontoBadge(it.zustatek) + '</td><td>' + h + '</td></tr>';
+      });
+    }).adminGetKontoOverview(authToken);
+  }
+  function submitManualKonto() {
+    var jm = document.getElementById('konto-zavodnik').value, c = document.getElementById('konto-castka').value, t = document.getElementById('konto-typ').value, p = document.getElementById('konto-poznamka').value, st = document.getElementById('konto-form-status');
+    if (!jm || !c) { st.className = 'alert alert-danger'; st.textContent = 'Vyberte člena a částku.'; st.style.display = 'block'; return; }
+    google.script.run.withSuccessHandler(function(res) {
+      st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger'); st.textContent = (res && res.success) ? 'Zapsáno.' : 'Chyba.'; st.style.display = 'block';
+      if (res && res.success) { document.getElementById('konto-castka').value = ''; document.getElementById('konto-poznamka').value = ''; loadAdminKonto(); }
+    }).adminAddKontoEntry(authToken, { jmeno: jm, castka: c, typ: t, poznamka: p });
+  }
+
+  function triggerFioSync() {
+    var btn = document.getElementById('btn-fio-sync'), al = document.getElementById('fio-status-alert');
+    btn.disabled = true; btn.textContent = '⏳ Stahuji...'; al.style.display = 'none';
+    google.script.run.withSuccessHandler(function(res) {
+      btn.disabled = false; btn.textContent = '🔄 Zkontrolovat banku';
+      al.className = 'alert ' + (res.success ? 'alert-success' : 'alert-danger'); al.textContent = res.message; al.style.display = 'block';
+      if (res.success && (res.sparovanoPrispevku > 0 || res.sparovanoStartovneho > 0)) loadPortalData();
+    }).adminSyncFioBankPayments(authToken, 14);
+  }
+
+  function autoFillCpDate() { var s = document.getElementById('cp-soutez').value, c = appData ? appData.souteze.find(function(x) { return x.nazev === s; }) : null; if (c && c.datum) document.getElementById('cp-datum').value = c.datum; }
+  function calculateCpTotal() { document.getElementById('cp-total-display').textContent = Math.round((Number(document.getElementById('cp-km').value) || 0) * (Number(document.getElementById('cp-sazba').value) || 0)) + ' Kč'; }
+  function generateAndSaveTravelOrder() {
+    var jm = document.getElementById('cp-zavodnik').value, s = document.getElementById('cp-soutez').value, km = document.getElementById('cp-km').value, st = document.getElementById('cp-status'), btn = document.getElementById('btn-cp-save');
+    if (!jm || !s || !km || Number(km) <= 0) { st.className = 'alert alert-danger'; st.textContent = 'Vyplňte závodníka, soutěž a km.'; st.style.display = 'block'; return; }
+    btn.disabled = true; btn.textContent = '⏳ Generuji...';
+    google.script.run.withSuccessHandler(function(res) {
+      btn.disabled = false; btn.textContent = '💾 Uložit na Disk a otevřít PDF';
+      if (res && res.success) {
+        st.className = 'alert alert-success';
+        st.innerHTML = '✓ ' + res.cislo + ' (' + res.celkemKc + ' Kč) uložen!' + (res.pripsanoNaKonto ? ' Připsáno na konto.' : '') + ' <a href="' + res.pdfUrl + '" target="_blank">Otevřít PDF</a>';
+        st.style.display = 'block'; window.open(res.pdfUrl, '_blank');
+      }
+    }).saveTravelOrder(authToken, { zavodnik: jm, soutez: s, datumCesty: document.getElementById('cp-datum').value, vozidlo: document.getElementById('cp-vozidlo').value || 'Vlastní automobil', trasa: document.getElementById('cp-trasa').value, km: km, sazba: document.getElementById('cp-sazba').value, poznamka: document.getElementById('cp-poznamka').value, pripsatNaKonto: document.getElementById('cp-na-konto').checked });
+  }
+
+  function loadAllMembers() { google.script.run.withSuccessHandler(function(m) { cachedAllMembers = m || []; renderMembersTable(); }).getAllMembersList(authToken); }
+  function filterMemberList(f) { activeMemberFilter = f; ['all', 'zavodnici', 'clenove', 'oddil'].forEach(function(p) { var el = document.getElementById('pill-' + p); if (el) el.className = 'filter-pill' + (p === f ? ' active' : ''); }); renderMembersTable(); }
+  function renderMembersTable() {
+    var tb = document.getElementById('all-members-tbody'); if (!tb) return; tb.innerHTML = '';
+    var fl = cachedAllMembers.filter(function(m) { return activeMemberFilter === 'all' || (activeMemberFilter === 'zavodnici' && m.kategorie === 'ZAVODNIK') || (activeMemberFilter === 'clenove' && m.kategorie === 'CLEN') || (activeMemberFilter === 'oddil' && m.kategorie === 'ODDIL'); });
+    fl.forEach(function(m) {
+      var role = (m.isZavodnik ? '<span class="badge-role">Závodník</span>' : '') + (m.isTrener ? '<span class="badge-role">Trenér</span>' : '') + (m.isRozhodci ? '<span class="badge-role">Rozhodčí</span>' : '') || '<span class="badge-role">Člen</span>';
+      var rez = m.kategorie === 'ZAVODNIK' ? '<span class="badge badge-paid">Závodník</span>' : (m.kategorie === 'CLEN' ? '<span class="badge badge-clen">Člen</span>' : '<span class="badge badge-oddil">Oddíl</span>');
+      var btns = (m.kategorie !== 'ZAVODNIK' ? '<button class="btn-sm" style="background:#dcfce7;" onclick="changeMemberMode(' + m.rowIndex + ',\'ZAVODNIK\')">Licence</button>' : '') +
+        (m.kategorie !== 'CLEN' ? '<button class="btn-sm" style="background:#fef08a;" onclick="changeMemberMode(' + m.rowIndex + ',\'CLEN\')">Člen</button>' : '') +
+        (m.kategorie !== 'ODDIL' ? '<button class="btn-sm" style="background:#e0f2fe;" onclick="changeMemberMode(' + m.rowIndex + ',\'ODDIL\')">Oddíl</button>' : '') +
+        '<button class="btn-sm" style="background:#fee2e2; color:#b91c1c;" onclick="confirmTerminateMembership(' + m.rowIndex + ',\'' + m.celeJmeno.replace(/'/g, "\\'") + '\')">✕</button>';
+      tb.innerHTML += '<tr><td><strong>' + m.celeJmeno + '</strong><br><span style="font-size:11px; color:#64748b;">' + m.rc + '</span></td><td>' + ((m.telefon ? '📞 ' + m.telefon + '<br>' : '') + (m.mail ? '✉️ ' + m.mail : '') || '–') + '</td><td>' + (m.mesto || '–') + '</td><td>' + role + '</td><td>' + rez + '</td><td>' + btns + '</td></tr>';
+    });
+  }
+  function changeMemberMode(r, m) { google.script.run.withSuccessHandler(loadAllMembers).setMemberStatusMode(authToken, r, m); }
+  function confirmTerminateMembership(r, jm) { if (confirm('Ukončit členství pro ' + jm + '?')) google.script.run.withSuccessHandler(loadAllMembers).terminateMembership(authToken, r); }
+  function saveNewMember() {
+    var jm = document.getElementById('m-jmeno').value.trim(), pr = document.getElementById('m-prijmeni').value.trim(), rc = document.getElementById('m-rc').value.trim(), st = document.getElementById('m-status');
+    if (!jm || !pr || !rc) { st.className = 'alert alert-danger'; st.textContent = 'Vyplňte jméno, příjmení a RČ.'; st.style.display = 'block'; return; }
+    google.script.run.withSuccessHandler(function(res) {
+      st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger'); st.textContent = res ? res.message : 'Chyba.'; st.style.display = 'block';
+      if (res && res.success) loadAllMembers();
+    }).addNewMember(authToken, { jmeno: jm, prijmeni: pr, rc: rc, mail: document.getElementById('m-mail').value, ulice: document.getElementById('m-ulice').value, mesto: document.getElementById('m-mesto').value, psc: document.getElementById('m-psc').value, telefon: document.getElementById('m-telefon').value, isZavodnik: document.getElementById('m-is-zavodnik').checked, isTrener: document.getElementById('m-is-trener').checked, isRozhodci: document.getElementById('m-is-rozhodci').checked, rezim: document.getElementById('m-rezim').value });
+  }
+  function downloadOfficialCsstExcel() {
+    var btn = document.getElementById('btn-csst-export'), st = document.getElementById('csst-export-status');
+    btn.disabled = true; btn.textContent = '⏳ Sestavuji...';
+    google.script.run.withSuccessHandler(function(res) {
+      btn.disabled = false; btn.textContent = '📥 Stáhnout Excel (.xlsx)';
+      if (res && res.success) { st.className = 'alert alert-success'; st.innerHTML = '✓ Vygenerováno (' + res.pocetClenu + ' členů). <a href="' + res.downloadXlsxUrl + '" target="_blank">Stáhnout .XLSX</a>'; st.style.display = 'block'; window.open(res.downloadXlsxUrl, '_blank'); }
+    }).exportCsstOfficialExcel(authToken);
+  }
+</script>
+</body>
+</html>
