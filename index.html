@@ -9,8 +9,8 @@
   <style>
     :root {
       --bg-dark: #0f1115;
-      --bg-card: #181c24;
-      --bg-card-hover: #1f242f;
+      --bg-card: rgba(24, 28, 36, 0.82);
+      --bg-card-hover: rgba(31, 36, 47, 0.9);
       --accent: #e11d48;
       --accent-hover: #be123c;
       --text-main: #f8fafc;
@@ -34,6 +34,26 @@
       color: var(--text-main);
       line-height: 1.6;
       overflow-x: hidden;
+    }
+
+    /* Pevné logo na pozadí celé stránky */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url('logo-bg.png');
+      background-repeat: no-repeat;
+      background-position: center center;
+      background-size: min(850px, 92vw);
+      opacity: 0.16;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    main, footer {
+      position: relative;
+      z-index: 1;
     }
 
     /* Navigace */
@@ -69,9 +89,10 @@
     }
 
     .brand img {
-      height: 38px;
-      width: auto;
-      object-fit: contain;
+      height: 40px;
+      width: 40px;
+      object-fit: cover;
+      border-radius: 8px;
     }
 
     nav {
@@ -128,27 +149,13 @@
       background-color: rgba(255, 255, 255, 0.05);
     }
 
-    /* Úvodní sekce s logem na pozadí */
+    /* Úvodní sekce */
     .hero {
       position: relative;
       padding: 6rem 1.5rem 5.5rem;
       text-align: center;
       overflow: hidden;
       border-bottom: 1px solid var(--border);
-    }
-
-    .hero::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image: url('logo-bg.png');
-      background-repeat: no-repeat;
-      background-position: center center;
-      background-size: min(850px, 92vw);
-      opacity: 0.18;
-      mix-blend-mode: screen;
-      pointer-events: none;
-      z-index: 0;
     }
 
     .hero-content {
@@ -246,7 +253,7 @@
 
     /* Tréninkové zázemí */
     .gym-box {
-      background: linear-gradient(145deg, var(--bg-card), #13161d);
+      background: linear-gradient(145deg, var(--bg-card), rgba(19, 22, 29, 0.85));
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 2.5rem;
