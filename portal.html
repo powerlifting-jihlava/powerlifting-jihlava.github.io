@@ -94,6 +94,20 @@
     .filter-pill.active { background: #0f172a; color: white; border-color: #0f172a; }
     .login-box { max-width: 420px; margin: 20px auto; text-align: center; }
     .konto-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 13px; }
+    body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url('logo-bg.png');
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: min(850px, 92vw);
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: multiply;
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: 0;
+}
   </style>
 </head>
 <body>
