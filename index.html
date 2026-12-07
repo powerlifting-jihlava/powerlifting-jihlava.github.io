@@ -36,7 +36,7 @@
       overflow-x: hidden;
     }
 
-    /* Pevné logo na pozadí celé stránky */
+    /* Pevné hlavní logo na pozadí celé stránky */
     body::before {
       content: "";
       position: fixed;
@@ -325,6 +325,57 @@
       text-decoration: underline;
     }
 
+    /* Sekce Partneři */
+    .partners-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .partner-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      min-height: 150px;
+      text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .partner-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .partner-card img {
+      max-width: 170px;
+      max-height: 75px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .partner-card span {
+      color: #1e293b;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .grant-notice {
+      margin-top: 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+
     /* Patička */
     footer {
       border-top: 1px solid var(--border);
@@ -360,6 +411,7 @@
         <a href="#o-klubu" class="nav-link">O klubu</a>
         <a href="#treninky" class="nav-link">Tréninky</a>
         <a href="#kontakt" class="nav-link">Kontakt</a>
+        <a href="#partneri" class="nav-link">Partneři</a>
         <a href="portal.html" class="btn btn-primary">Členská sekce</a>
       </nav>
     </div>
@@ -432,7 +484,7 @@
     <section id="kontakt">
       <h2 class="section-title">Kontakt a údaje spolku</h2>
       <p class="section-subtitle">
-        Máte zájem o trénink nebo spolupráci? Ozvěte se nám přes Facebook nebo se zastavte v posilovně.
+        Máte zájem o trénink nebo spolupráci? Ozvěte se nám přes Messenger, Facebook nebo se zastavte v posilovně.
       </p>
       <div class="info-grid">
         <div class="card">
@@ -455,6 +507,12 @@
               </a>
             </li>
             <li>
+              <strong>Messenger:</strong>
+              <a href="https://m.me/powerlifting.jihlava" target="_blank" rel="noopener noreferrer" class="social-link">
+                Napsat zprávu přes Messenger
+              </a>
+            </li>
+            <li>
               <strong>Tréninky:</strong>
               <a href="https://powergym-jihlava.cz/" target="_blank" rel="noopener noreferrer" class="social-link">
                 Power-Gym Jihlava
@@ -467,11 +525,30 @@
         </div>
       </div>
     </section>
-  </main>
 
-  <footer>
-    &copy; 2026 Powerlifting Jihlava z. s. | Všechna práva vyhrazena.
-  </footer>
+    <section id="partneri">
+      <h2 class="section-title">Partneři a podpora</h2>
+      <p class="section-subtitle">
+        Činnost našeho klubu je realizována za podpory těchto institucí a partnerů.
+      </p>
+      <div class="partners-grid">
+        <div class="partner-card">
+          <img src="sp-vzkaz-barevny.jpg" alt="Logo Město Jihlava" onerror="this.style.display='none'">
+          <span>Město Jihlava</span>
+        </div>
+        <div class="partner-card">
+          <img src="PODPORIL_KV_240x80.png" alt="Logo Kraj Vysočina" onerror="this.style.display='none'">
+          <span>Kraj Vysočina</span>
+        </div>
+        <div class="partner-card">
+          <img src="logo-cus.png" alt="Logo Česká unie sportu" onerror="this.style.display='none'">
+          <span>Česká unie sportu</span>
+        </div>
+        <div class="partner-card">
+          <img src="logo_nsa_barevne-pozitivni_rgb.png" alt="Logo Národní sportovní agentura" onerror="this.style.display='none'">
+          <span>Národní sportovní agentura</span>
+        </div>
+      </div>
 
-</body>
-</html>
+      <div class="grant-notice">
+        Činnost sportovního klubu Powerlifting Jihlava z. s. v roce 2026 byla podpořena ze státního rozpočtu prostřednictvím Národní sportovní agentury v rámci dotační výzvy Můj klub – sportovci se zdravotním handicapem (ZHS) 2026
