@@ -326,9 +326,77 @@
     }
 
     /* Sekce Partneři */
+    .partner-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .partner-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      align-items: stretch;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .partner-row:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+
+    .partner-row-logo {
+      background: #ffffff;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .partner-row-logo img {
+      max-width: 190px;
+      max-height: 85px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .partner-row-logo span {
+      color: #1e293b;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .partner-row-text {
+      padding: 1.5rem 1.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .partner-row-text h3 {
+      font-size: 1.12rem;
+      color: var(--text-main);
+    }
+
+    .partner-row-text p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      line-height: 1.65;
+    }
+
     .partners-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 1.25rem;
     }
 
@@ -341,8 +409,9 @@
       align-items: center;
       justify-content: center;
       gap: 0.85rem;
-      min-height: 150px;
+      min-height: 145px;
       text-align: center;
+      text-decoration: none;
       transition: transform 0.2s, box-shadow 0.2s;
     }
 
@@ -365,17 +434,6 @@
       font-weight: 600;
     }
 
-    .grant-notice {
-      margin-top: 1.5rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem 1.5rem;
-      color: var(--text-muted);
-      font-size: 0.92rem;
-      line-height: 1.65;
-    }
-
     /* Patička */
     footer {
       border-top: 1px solid var(--border);
@@ -395,6 +453,15 @@
       }
       .hero {
         padding: 4.5rem 1.25rem 4rem;
+      }
+      .partner-row {
+        grid-template-columns: 1fr;
+      }
+      .partner-row-logo {
+        padding: 1.25rem;
+      }
+      .partner-row-text {
+        padding: 1.25rem 1.5rem;
       }
     }
   </style>
@@ -531,27 +598,44 @@
       <p class="section-subtitle">
         Činnost našeho klubu je realizována za podpory těchto institucí a partnerů.
       </p>
+
+      <div class="partner-rows">
+        <div class="partner-row">
+          <a href="https://www.kr-vysocina.cz" target="_blank" rel="noopener noreferrer" class="partner-row-logo">
+            <img src="PODPORIL_KV_240x80.png" alt="Logo Kraj Vysočina" onerror="this.style.display='none'">
+            <span>Kraj Vysočina</span>
+          </a>
+          <div class="partner-row-text">
+            <h3>Kraj Vysočina</h3>
+            <p>
+              Projekt „Powerlifting Jihlava mládež 2026“ (ID FV03007.0148) je realizován za finanční podpory <a href="https://www.kr-vysocina.cz" target="_blank" rel="noopener noreferrer" class="social-link">Kraje Vysočina</a> z programu Fondu Vysočiny Celoroční aktivity mládeže 2026 ve výši 20 000 Kč.
+            </p>
+          </div>
+        </div>
+
+        <div class="partner-row">
+          <div class="partner-row-logo">
+            <img src="logo_nsa_barevne-pozitivni_rgb.png" alt="Logo Národní sportovní agentura" onerror="this.style.display='none'">
+            <span>Národní sportovní agentura</span>
+          </div>
+          <div class="partner-row-text">
+            <h3>Národní sportovní agentura</h3>
+            <p>
+              Činnost sportovního klubu Powerlifting Jihlava z. s. v roce 2026 byla podpořena ze státního rozpočtu prostřednictvím Národní sportovní agentury v rámci dotační výzvy Můj klub – sportovci se zdravotním handicapem (ZHS) 2026 ve výši 25 000 Kč na zabezpečení sportovní, tělovýchovné a organizační činnosti sportovců se zdravotním postižením.
+            </p>
+          </div>
+        </div>
+      </div>
+
       <div class="partners-grid">
-        <div class="partner-card">
+        <a href="https://www.jihlava.cz" target="_blank" rel="noopener noreferrer" class="partner-card">
           <img src="sp-vzkaz-barevny.jpg" alt="Logo Město Jihlava" onerror="this.style.display='none'">
           <span>Město Jihlava</span>
-        </div>
-        <div class="partner-card">
-          <img src="PODPORIL_KV_240x80.png" alt="Logo Kraj Vysočina" onerror="this.style.display='none'">
-          <span>Kraj Vysočina</span>
-        </div>
+        </a>
         <div class="partner-card">
           <img src="logo-cus.png" alt="Logo Česká unie sportu" onerror="this.style.display='none'">
           <span>Česká unie sportu</span>
         </div>
-        <div class="partner-card">
-          <img src="logo_nsa_barevne-pozitivni_rgb.png" alt="Logo Národní sportovní agentura" onerror="this.style.display='none'">
-          <span>Národní sportovní agentura</span>
-        </div>
-      </div>
-
-      <div class="grant-notice">
-        Činnost sportovního klubu Powerlifting Jihlava z. s. v roce 2026 byla podpořena ze státního rozpočtu prostřednictvím Národní sportovní agentury v rámci dotační výzvy Můj klub – sportovci se zdravotním handicapem (ZHS) 2026 ve výši 25 000 Kč na zabezpečení sportovní, tělovýchovné a organizační činnosti sportovců se zdravotním postižením.
       </div>
     </section>
   </main>
