@@ -94,6 +94,11 @@
     .filter-pill { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; color: #475569; }
     .filter-pill.active { background: #0f172a; color: white; border-color: #0f172a; }
     .filter-count { font-size: 12px; font-weight: 700; color: #64748b; }
+    .dob-filter-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .dob-filter-box .dob-field { flex: 1 1 150px; }
+    .dob-filter-box label { font-size: 12px; margin-bottom: 4px; }
+    .dob-filter-box input[type="date"] { padding: 7px 10px; font-size: 13px; background: #fff; }
+    .dob-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .login-box { max-width: 420px; margin: 20px auto; text-align: center; }
     .konto-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 13px; }
     body::before {
@@ -313,6 +318,23 @@
             <span class="filter-count" id="count-oddil">–</span>
           </div>
         </div>
+
+        <div class="dob-filter-box">
+          <div class="dob-field">
+            <label for="dob-from">Datum narození od</label>
+            <input type="date" id="dob-from" onchange="renderMembersTable()">
+          </div>
+          <div class="dob-field">
+            <label for="dob-to">Datum narození do</label>
+            <input type="date" id="dob-to" onchange="renderMembersTable()">
+          </div>
+          <div class="dob-actions">
+            <button class="btn-sm" style="background:#e2e8f0; color:#334155; padding:8px 12px; font-size:12px;" onclick="clearDobFilter()">Vymazat filtr</button>
+            <button class="btn-sm btn-success" style="padding:8px 12px; font-size:12px;" onclick="exportFilteredMembersCsv()">📊 Export Excel (.csv)</button>
+            <button class="btn-sm btn-primary" style="padding:8px 12px; font-size:12px;" onclick="printFilteredMembers()">🖨️ Tisk / PDF</button>
+          </div>
+        </div>
+
         <div style="overflow-x:auto;"><table class="roster-table"><thead><tr><th>Jméno</th><th>Kontakt</th><th>Město</th><th>Role</th><th>Režim</th><th>Správa</th></tr></thead><tbody id="all-members-tbody"></tbody></table></div>
 
         <h2 style="margin-top:30px;">+ Nový člen</h2>
@@ -369,6 +391,138 @@
     if (s === '120' || s === '120 kg' || s === '+120' || s === '+120kg') return '+120 kg';
     if (s === '84' || s === '84 kg' || s === '+84' || s === '+84kg') return '+84 kg';
     return s;
+  }
+
+  function parseDobFromRc(rc) {
+    var d = String(rc || '').replace(/\D/g, '');
+    if (d.length < 6) return null;
+    var yy = parseInt(d.substring(0, 2), 10);
+    var mm = parseInt(d.substring(2, 4), 10);
+    var dd = parseInt(d.substring(4, 6), 10);
+    if (mm > 70) mm -= 70;
+    else if (mm > 50) mm -= 50;
+    else if (mm > 20) mm -= 20;
+    if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+    var year;
+    if (d.length === 9) {
+      year = 1900 + yy;
+    } else if (d.length === 10) {
+      year = (yy >= 54) ? 1900 + yy : 2000 + yy;
+    } else {
+      var curYY = new Date().getFullYear() % 100;
+      year = (yy <= curYY) ? 2000 + yy : 1900 + yy;
+    }
+    var mmStr = (mm < 10 ? '0' : '') + mm;
+    var ddStr = (dd < 10 ? '0' : '') + dd;
+    return { iso: year + '-' + mmStr + '-' + ddStr, cz: ddStr + '.' + mmStr + '.' + year };
+  }
+
+  function splitMemberName(m) {
+    if (m.jmeno && m.prijmeni) return { jmeno: m.jmeno, prijmeni: m.prijmeni };
+    var parts = String(m.celeJmeno || '').trim().split(/\s+/);
+    if (parts.length <= 1) return { jmeno: parts[0] || '', prijmeni: '' };
+    return { jmeno: parts[0], prijmeni: parts.slice(1).join(' ') };
+  }
+
+  function getDateFilteredMembers() {
+    var fromVal = document.getElementById('dob-from') ? document.getElementById('dob-from').value : '';
+    var toVal = document.getElementById('dob-to') ? document.getElementById('dob-to').value : '';
+    if (!fromVal && !toVal) return cachedAllMembers;
+    return cachedAllMembers.filter(function(m) {
+      var dob = parseDobFromRc(m.rc);
+      if (!dob) return false;
+      if (fromVal && dob.iso < fromVal) return false;
+      if (toVal && dob.iso > toVal) return false;
+      return true;
+    });
+  }
+
+  function getCurrentlyFilteredMembers() {
+    var byDate = getDateFilteredMembers();
+    return byDate.filter(function(m) {
+      return activeMemberFilter === 'all' ||
+        (activeMemberFilter === 'zavodnici' && m.kategorie === 'ZAVODNIK') ||
+        (activeMemberFilter === 'clenove' && m.kategorie === 'CLEN') ||
+        (activeMemberFilter === 'oddil' && m.kategorie === 'ODDIL');
+    });
+  }
+
+  function clearDobFilter() {
+    if (document.getElementById('dob-from')) document.getElementById('dob-from').value = '';
+    if (document.getElementById('dob-to')) document.getElementById('dob-to').value = '';
+    renderMembersTable();
+  }
+
+  function exportFilteredMembersCsv() {
+    var list = getCurrentlyFilteredMembers();
+    if (!list.length) { alert('Pro zvolená kritéria nebyl nalezen žádný člen.'); return; }
+    var rows = [['Jméno', 'Příjmení', 'Rodné číslo', 'Datum narození', 'Poznámka (Závodník)']];
+    list.forEach(function(m) {
+      var nm = splitMemberName(m);
+      var dob = parseDobFromRc(m.rc);
+      var isZav = (m.isZavodnik || m.kategorie === 'ZAVODNIK') ? 'Závodník' : 'Ne';
+      rows.push([
+        nm.jmeno,
+        nm.prijmeni,
+        '="' + String(m.rc || '').replace(/"/g, '""') + '"',
+        dob ? dob.cz : '',
+        isZav
+      ]);
+    });
+    var csv = '\uFEFF' + rows.map(function(r) {
+      return r.map(function(v) {
+        var s = String(v || '');
+        if (s.indexOf('="') === 0) return s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      }).join(';');
+    }).join('\r\n');
+
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var fromVal = document.getElementById('dob-from').value || 'vse';
+    var toVal = document.getElementById('dob-to').value || 'vse';
+    a.href = url;
+    a.download = 'sestava-clenu-' + fromVal + '-do-' + toVal + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function printFilteredMembers() {
+    var list = getCurrentlyFilteredMembers();
+    if (!list.length) { alert('Pro zvolená kritéria nebyl nalezen žádný člen.'); return; }
+    var fromVal = document.getElementById('dob-from').value;
+    var toVal = document.getElementById('dob-to').value;
+    var catNames = { all: 'Všichni', zavodnici: 'Závodníci', clenove: 'Běžní členové', oddil: 'Oddíl' };
+    var fmtDate = function(iso) { if (!iso) return '–'; var p = iso.split('-'); return p[2] + '.' + p[1] + '.' + p[0]; };
+    var periodTxt = (fromVal || toVal) ? ('Datum narození: ' + fmtDate(fromVal) + ' až ' + fmtDate(toVal)) : 'Bez omezení data narození';
+
+    var html = '<!DOCTYPE html><html lang="cs"><head><meta charset="UTF-8"><title>Sestava členů - Powerlifting Jihlava</title><style>' +
+      'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:20px;color:#0f172a;}' +
+      'h1{font-size:18px;margin:0 0 4px 0;} .meta{font-size:12px;color:#475569;margin-bottom:14px;}' +
+      'table{width:100%;border-collapse:collapse;font-size:12px;} th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;} th{background:#f1f5f9;}' +
+      '</style></head><body>' +
+      '<h1>Powerlifting Jihlava z. s. – Sestava členů</h1>' +
+      '<div class="meta">Kategorie: <strong>' + (catNames[activeMemberFilter] || 'Všichni') + '</strong> | ' + periodTxt + ' | Celkem: <strong>' + list.length + '</strong></div>' +
+      '<table><thead><tr><th>#</th><th>Jméno</th><th>Příjmení</th><th>Rodné číslo</th><th>Datum narození</th><th>Poznámka</th></tr></thead><tbody>';
+
+    list.forEach(function(m, idx) {
+      var nm = splitMemberName(m);
+      var dob = parseDobFromRc(m.rc);
+      var isZav = (m.isZavodnik || m.kategorie === 'ZAVODNIK') ? 'Závodník' : 'Ne';
+      html += '<tr><td>' + (idx + 1) + '</td><td>' + nm.jmeno + '</td><td>' + nm.prijmeni + '</td><td>' + (m.rc || '–') + '</td><td>' + (dob ? dob.cz : '–') + '</td><td>' + isZav + '</td></tr>';
+    });
+    html += '</tbody></table></body></html>';
+
+    var w = window.open('', '_blank');
+    if (!w) { alert('Povolte prosím vyskakovací okna pro tisk/PDF.'); return; }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    setTimeout(function() { w.print(); }, 250);
   }
 
   window.onload = loadPortalData;
@@ -696,25 +850,31 @@
   function loadAllMembers() { google.script.run.withSuccessHandler(function(m) { cachedAllMembers = m || []; renderMembersTable(); }).getAllMembersList(authToken); }
   function filterMemberList(f) { activeMemberFilter = f; ['all', 'zavodnici', 'clenove', 'oddil'].forEach(function(p) { var el = document.getElementById('pill-' + p); if (el) el.className = 'filter-pill' + (p === f ? ' active' : ''); }); renderMembersTable(); }
   function renderMembersTable() {
-    var cAll = cachedAllMembers.length;
-    var cZav = cachedAllMembers.filter(function(m) { return m.kategorie === 'ZAVODNIK'; }).length;
-    var cClen = cachedAllMembers.filter(function(m) { return m.kategorie === 'CLEN'; }).length;
-    var cOddil = cachedAllMembers.filter(function(m) { return m.kategorie === 'ODDIL'; }).length;
+    var byDate = getDateFilteredMembers();
+    var cAll = byDate.length;
+    var cZav = byDate.filter(function(m) { return m.kategorie === 'ZAVODNIK'; }).length;
+    var cClen = byDate.filter(function(m) { return m.kategorie === 'CLEN'; }).length;
+    var cOddil = byDate.filter(function(m) { return m.kategorie === 'ODDIL'; }).length;
     if (document.getElementById('count-all')) document.getElementById('count-all').textContent = cAll;
     if (document.getElementById('count-zavodnici')) document.getElementById('count-zavodnici').textContent = cZav;
     if (document.getElementById('count-clenove')) document.getElementById('count-clenove').textContent = cClen;
     if (document.getElementById('count-oddil')) document.getElementById('count-oddil').textContent = cOddil;
 
     var tb = document.getElementById('all-members-tbody'); if (!tb) return; tb.innerHTML = '';
-    var fl = cachedAllMembers.filter(function(m) { return activeMemberFilter === 'all' || (activeMemberFilter === 'zavodnici' && m.kategorie === 'ZAVODNIK') || (activeMemberFilter === 'clenove' && m.kategorie === 'CLEN') || (activeMemberFilter === 'oddil' && m.kategorie === 'ODDIL'); });
+    var fl = getCurrentlyFilteredMembers();
+    if (!fl.length) {
+      tb.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8;">Žádný člen neodpovídá zvolenému filtru.</td></tr>';
+      return;
+    }
     fl.forEach(function(m) {
+      var dob = parseDobFromRc(m.rc);
       var role = (m.isZavodnik ? '<span class="badge-role">Závodník</span>' : '') + (m.isTrener ? '<span class="badge-role">Trenér</span>' : '') + (m.isRozhodci ? '<span class="badge-role">Rozhodčí</span>' : '') || '<span class="badge-role">Člen</span>';
       var rez = m.kategorie === 'ZAVODNIK' ? '<span class="badge badge-paid">Závodník</span>' : (m.kategorie === 'CLEN' ? '<span class="badge badge-clen">Člen</span>' : '<span class="badge badge-oddil">Oddíl</span>');
       var btns = (m.kategorie !== 'ZAVODNIK' ? '<button class="btn-sm" style="background:#dcfce7;" onclick="changeMemberMode(' + m.rowIndex + ',\'ZAVODNIK\')">Licence</button>' : '') +
         (m.kategorie !== 'CLEN' ? '<button class="btn-sm" style="background:#fef08a;" onclick="changeMemberMode(' + m.rowIndex + ',\'CLEN\')">Člen</button>' : '') +
         (m.kategorie !== 'ODDIL' ? '<button class="btn-sm" style="background:#e0f2fe;" onclick="changeMemberMode(' + m.rowIndex + ',\'ODDIL\')">Oddíl</button>' : '') +
         '<button class="btn-sm" style="background:#fee2e2; color:#b91c1c;" onclick="confirmTerminateMembership(' + m.rowIndex + ',\'' + m.celeJmeno.replace(/'/g, "\\'") + '\')">✕</button>';
-      tb.innerHTML += '<tr><td><strong>' + m.celeJmeno + '</strong><br><span style="font-size:11px; color:#64748b;">' + m.rc + '</span></td><td>' + ((m.telefon ? '📞 ' + m.telefon + '<br>' : '') + (m.mail ? '✉️ ' + m.mail : '') || '–') + '</td><td>' + (m.mesto || '–') + '</td><td>' + role + '</td><td>' + rez + '</td><td>' + btns + '</td></tr>';
+      tb.innerHTML += '<tr><td><strong>' + m.celeJmeno + '</strong><br><span style="font-size:11px; color:#64748b;">' + m.rc + (dob ? ' (' + dob.cz + ')' : '') + '</span></td><td>' + ((m.telefon ? '📞 ' + m.telefon + '<br>' : '') + (m.mail ? '✉️ ' + m.mail : '') || '–') + '</td><td>' + (m.mesto || '–') + '</td><td>' + role + '</td><td>' + rez + '</td><td>' + btns + '</td></tr>';
     });
   }
   function changeMemberMode(r, m) { google.script.run.withSuccessHandler(loadAllMembers).setMemberStatusMode(authToken, r, m); }
