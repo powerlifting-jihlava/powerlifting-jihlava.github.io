@@ -49,7 +49,7 @@
   <meta charset="UTF-8">
   <title>Powerlifting Jihlava</title>
   <style>
-    * { box-sizing: border-box; }
+- { box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; margin: 0; padding: 12px; color: #1e293b; overflow-x: hidden; max-width: 100%; }
     .container { max-width: 920px; margin: 0 auto; background: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); width: 100%; }
     h1 { font-size: 20px; margin-top: 0; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; }
@@ -382,14 +382,49 @@
 <script>
   var authToken = localStorage.getItem('pj_auth_token') || '';
   var currentUser = null, appData = null, currentEntries = [], cachedAllMembers = [], activeMemberFilter = 'all';
+  var currentWeightMode = 'standard';
 
   function cleanStr(s) { return String(s || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ' ').toLowerCase().trim(); }
-  function getStartovneFee(soutez, ind) { var c = cleanStr(soutez); return (c.indexOf('druz') !== -1 || c.indexOf('mrtv') !== -1 || c.indexOf('deadlift') !== -1) ? 500 : (Number(ind) || 500); }
+  function isParaCompetition(soutez) { return cleanStr(soutez).indexOf('para') !== -1; }
+  function getStartovneFee(soutez, ind) {
+    var c = cleanStr(soutez);
+    if (c.indexOf('para') !== -1) return 0;
+    return (c.indexOf('druz') !== -1 || c.indexOf('mrtv') !== -1 || c.indexOf('deadlift') !== -1) ? 500 : (Number(ind) || 500);
+  }
+  function updateWeightOptions(soutez) {
+    var mode = isParaCompetition(soutez) ? 'para' : 'standard';
+    if (mode === currentWeightMode) return;
+    currentWeightMode = mode;
+
+    var sel = document.getElementById('entry-vaha');
+    var prevVal = sel.value;
+
+    var groups = (mode === 'para') ? {
+      'Muži (Para)': ['-49 kg', '-54 kg', '-59 kg', '-65 kg', '-72 kg', '-80 kg', '-88 kg', '-97 kg', '-107 kg', '+107 kg'],
+      'Ženy (Para)': ['-41 kg', '-45 kg', '-50 kg', '-55 kg', '-61 kg', '-67 kg', '-73 kg', '-79 kg', '-86 kg', '+86 kg']
+    } : {
+      'Muži': ['-59 kg', '-66 kg', '-74 kg', '-83 kg', '-93 kg', '-105 kg', '-120 kg', '+120 kg'],
+      'Ženy': ['-47 kg', '-52 kg', '-57 kg', '-63 kg', '-69 kg', '-76 kg', '-84 kg', '+84 kg']
+    };
+
+    var html = '<option value="">-- Vyber váhovku --</option>';
+    Object.keys(groups).forEach(function(label) {
+      html += '<optgroup label="' + label + '">';
+      groups[label].forEach(function(w) {
+        html += '<option value="' + w + '">' + w + '</option>';
+      });
+      html += '</optgroup>';
+    });
+    sel.innerHTML = html;
+    if (prevVal) sel.value = prevVal;
+  }
   function normalizeWeight(v) {
     if (!v) return '';
     var s = String(v).trim().replace(/^'/, '');
     if (s === '120' || s === '120 kg' || s === '+120' || s === '+120kg') return '+120 kg';
     if (s === '84' || s === '84 kg' || s === '+84' || s === '+84kg') return '+84 kg';
+    if (s === '107' || s === '107 kg' || s === '+107' || s === '+107kg') return '+107 kg';
+    if (s === '86' || s === '86 kg' || s === '+86' || s === '+86kg') return '+86 kg';
     return s;
   }
 
@@ -685,6 +720,7 @@
 
   function checkExisting() {
     var jm = document.getElementById('entry-zavodnik').value, s = document.getElementById('entry-soutez').value;
+    updateWeightOptions(s);
     var notice = document.getElementById('status-notice'), btnC = document.getElementById('btn-cancel'), btnS = document.getElementById('btn-submit'), qr = document.getElementById('entry-qr-box'), dl = document.getElementById('entry-deadline-info');
     document.getElementById('entry-status').style.display = 'none';
     var comp = appData ? appData.souteze.find(function(x) { return x.nazev === s; }) : null;
@@ -693,14 +729,19 @@
 
     var a = appData.zavodnici.find(function(z) { return z.jmeno === jm; });
     var c = getStartovneFee(s, a ? a.sazbaStartovneho : 500);
-    document.getElementById('entry-qr-desc').textContent = 'Startovné: ' + jm + ' (' + c + ' Kč)';
-    document.getElementById('entry-qr-img').src = generateSpaydQr(appData.iban, c, jm + ' startovne ' + s);
-    qr.style.display = 'block';
+    if (c > 0) {
+      document.getElementById('entry-qr-desc').textContent = 'Startovné: ' + jm + ' (' + c + ' Kč)';
+      document.getElementById('entry-qr-img').src = generateSpaydQr(appData.iban, c, jm + ' startovne ' + s);
+      qr.style.display = 'block';
+    } else {
+      qr.style.display = 'none';
+    }
 
     google.script.run.withSuccessHandler(function(res) {
       if (res && res.exists) {
         var v = normalizeWeight(res.vaha);
-        notice.textContent = 'ℹ️ Přihlášen ve váhovce ' + v + (res.zaplacenoStartovne ? ' (UHRAZENO)' : ' (NEUHRAZENO)');
+        var payTxt = (c === 0) ? ' (bez startovného)' : (res.zaplacenoStartovne ? ' (UHRAZENO)' : ' (NEUHRAZENO)');
+        notice.textContent = 'ℹ️ Přihlášen ve váhovce ' + v + payTxt;
         notice.style.display = btnC.style.display = 'block'; btnS.textContent = 'Aktualizovat přihlášku';
         if (v) document.getElementById('entry-vaha').value = v;
         if (res.poznamka) document.getElementById('entry-poznamka').value = res.poznamka;
@@ -736,9 +777,16 @@
     google.script.run.withSuccessHandler(function(entries) {
       tb.innerHTML = (!entries || !entries.length) ? '<tr><td colspan="3" style="text-align:center; color:#94a3b8;">Nikdo není přihlášen.</td></tr>' : '';
       (entries || []).forEach(function(e, i) {
-        var c = getStartovneFee(s, e.sazba || 500), qr = generateSpaydQr(appData.iban, c, e.jmeno + ' startovne ' + s);
-        var pl = e.startovneZaplaceno ? '<span class="badge badge-paid">Zaplaceno ✓</span>' :
-          '<span class="badge badge-unpaid">Nezaplaceno</span> <button class="btn-sm" style="background:#0284c7; color:white;" onclick="toggleRowQr(' + i + ')">QR (' + c + ' Kč)</button><div id="row-qr-' + i + '" style="display:none; margin-top:8px; text-align:center;"><img src="' + qr + '" style="max-width:150px;"></div>';
+        var c = getStartovneFee(s, e.sazba || 500);
+        var pl;
+        if (c === 0) {
+          pl = '<span class="badge badge-oddil">Bez startovného</span>';
+        } else if (e.startovneZaplaceno) {
+          pl = '<span class="badge badge-paid">Zaplaceno ✓</span>';
+        } else {
+          var qr = generateSpaydQr(appData.iban, c, e.jmeno + ' startovne ' + s);
+          pl = '<span class="badge badge-unpaid">Nezaplaceno</span> <button class="btn-sm" style="background:#0284c7; color:white;" onclick="toggleRowQr(' + i + ')">QR (' + c + ' Kč)</button><div id="row-qr-' + i + '" style="display:none; margin-top:8px; text-align:center;"><img src="' + qr + '" style="max-width:150px;"></div>';
+        }
         tb.innerHTML += '<tr><td><strong>' + e.jmeno + '</strong></td><td>' + normalizeWeight(e.vaha) + '</td><td>' + pl + '</td></tr>';
       });
       box.style.display = 'block';
@@ -771,8 +819,14 @@
       currentEntries.forEach(function(e) {
         e.vaha = normalizeWeight(e.vaha);
         var c = getStartovneFee(s, e.sazba || 500);
-        var kb = e.startovneZaplaceno ? '' : ' <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="chargeEntryToKonto(' + e.rowIndex + ',\'' + e.jmeno.replace(/'/g, "\\'") + '\',\'' + s.replace(/'/g, "\\'") + '\',' + c + ')">Na konto (-' + c + ')</button>';
-        tb.innerHTML += '<tr><td>' + e.jmeno + '</td><td>' + e.rok + '</td><td>' + e.vaha + '</td><td><span class="badge ' + (e.startovneZaplaceno ? 'badge-paid' : 'badge-unpaid') + ' clickable-badge" onclick="adminTogglePay(' + e.rowIndex + ',' + e.startovneZaplaceno + ')">' + (e.startovneZaplaceno ? 'Zaplaceno ✓' : 'Nezaplaceno ✗') + '</span>' + kb + '</td><td><span style="font-size:12px; color:#475569;">' + (e.zadal || '–') + '</span></td></tr>';
+        var payCell;
+        if (c === 0) {
+          payCell = '<span class="badge badge-oddil">Bez startovného</span>';
+        } else {
+          var kb = e.startovneZaplaceno ? '' : ' <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="chargeEntryToKonto(' + e.rowIndex + ',\'' + e.jmeno.replace(/'/g, "\\'") + '\',\'' + s.replace(/'/g, "\\'") + '\',' + c + ')">Na konto (-' + c + ')</button>';
+          payCell = '<span class="badge ' + (e.startovneZaplaceno ? 'badge-paid' : 'badge-unpaid') + ' clickable-badge" onclick="adminTogglePay(' + e.rowIndex + ',' + e.startovneZaplaceno + ')">' + (e.startovneZaplaceno ? 'Zaplaceno ✓' : 'Nezaplaceno ✗') + '</span>' + kb;
+        }
+        tb.innerHTML += '<tr><td>' + e.jmeno + '</td><td>' + e.rok + '</td><td>' + e.vaha + '</td><td>' + payCell + '</td><td><span style="font-size:12px; color:#475569;">' + (e.zadal || '–') + '</span></td></tr>';
       });
       det.style.display = 'block'; updateMailPreview();
     }).getEntriesForCompetition(authToken, s);
