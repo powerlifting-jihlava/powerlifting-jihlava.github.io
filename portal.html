@@ -419,7 +419,21 @@
 
   function cleanStr(s) { return String(s || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ' ').toLowerCase().trim(); }
   function escapeHtml(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function escapeJsStr(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '\\x3c')
+      .replace(/>/g, '\\x3e')
+      .replace(/\r|\n/g, ' ');
   }
   function isParaCompetition(soutez) { return cleanStr(soutez).indexOf('para') !== -1; }
   function getStartovneFee(soutez, ind) {
@@ -491,7 +505,7 @@
 
     if (mm > 50) mm -= 50;
     if (mm > 20) mm -= 20;
-    if (dd > 50) dd -= 50; // EČP cizinců (+50 ke dni, např. 64 -> 14)
+    if (dd > 50) dd -= 50;
 
     if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
     var year = (d.length === 9) ? (1900 + yy) : ((yy > 30 ? 1900 : 2000) + yy);
@@ -625,6 +639,7 @@
       return r.map(function(v) {
         var s = String(v || '');
         if (s.indexOf('="') === 0) return s;
+        if (/^[=+\-@]/.test(s)) s = "'" + s;
         return '"' + s.replace(/"/g, '""') + '"';
       }).join(';');
     }).join('\r\n');
@@ -696,6 +711,9 @@
         document.getElementById('login-step-2').style.display = 'block';
         status.className = 'alert alert-success'; status.textContent = res.message; status.style.display = 'block';
       } else { status.className = 'alert alert-danger'; status.textContent = res ? res.message : 'Chyba.'; status.style.display = 'block'; }
+    }).withFailureHandler(function(err) {
+      btn.disabled = false; btn.textContent = 'Poslat přihlašovací kód';
+      status.className = 'alert alert-danger'; status.textContent = 'Chyba: ' + err.message; status.style.display = 'block';
     }).requestLoginCode(email);
   }
 
@@ -708,6 +726,9 @@
         authToken = res.token; localStorage.setItem('pj_auth_token', authToken);
         document.getElementById('login-screen').style.display = 'none'; loadPortalData();
       } else { status.className = 'alert alert-danger'; status.textContent = res ? res.message : 'Neplatný kód.'; status.style.display = 'block'; }
+    }).withFailureHandler(function(err) {
+      btn.disabled = false; btn.textContent = 'Ověřit a přihlásit';
+      status.className = 'alert alert-danger'; status.textContent = 'Chyba: ' + err.message; status.style.display = 'block';
     }).verifyLoginCode(email, code);
   }
 
@@ -843,7 +864,7 @@
     var notice = document.getElementById('status-notice'), btnC = document.getElementById('btn-cancel'), btnS = document.getElementById('btn-submit'), qr = document.getElementById('entry-qr-box'), dl = document.getElementById('entry-deadline-info');
     document.getElementById('entry-status').style.display = 'none';
     var comp = appData ? appData.souteze.find(function(x) { return x.nazev === s; }) : null;
-    dl.innerHTML = (comp && comp.uzaverka) ? '📅 Uzávěrka: <strong>' + comp.uzaverka + '</strong>' : '';
+    dl.innerHTML = (comp && comp.uzaverka) ? '📅 Uzávěrka: <strong>' + escapeHtml(comp.uzaverka) + '</strong>' : '';
     if (!jm || !s || !appData) { notice.style.display = btnC.style.display = qr.style.display = 'none'; btnS.textContent = 'Odeslat přihlášku'; return; }
 
     var a = appData.zavodnici.find(function(z) { return z.jmeno === jm; });
@@ -863,21 +884,25 @@
         notice.textContent = 'ℹ️ Přihlášen ve váhovce ' + v + payTxt;
         notice.style.display = btnC.style.display = 'block'; btnS.textContent = 'Aktualizovat přihlášku';
         if (v) document.getElementById('entry-vaha').value = v;
-        if (res.poznamka) document.getElementById('entry-poznamka').value = res.poznamka;
+        if (res.poznamka !== undefined) document.getElementById('entry-poznamka').value = res.poznamka || '';
       } else { notice.style.display = btnC.style.display = 'none'; btnS.textContent = 'Odeslat přihlášku'; }
     }).checkExistingEntry(authToken, jm, s);
   }
 
   function submitRegistration() {
-    var jm = document.getElementById('entry-zavodnik').value, s = document.getElementById('entry-soutez').value, v = document.getElementById('entry-vaha').value, p = document.getElementById('entry-poznamka').value, st = document.getElementById('entry-status');
+    var jm = document.getElementById('entry-zavodnik').value, s = document.getElementById('entry-soutez').value, v = document.getElementById('entry-vaha').value, p = document.getElementById('entry-poznamka').value, st = document.getElementById('entry-status'), btn = document.getElementById('btn-submit');
     if (!jm || !s || !v) { st.className = 'alert alert-danger'; st.textContent = 'Vyplňte jméno, soutěž i váhovku.'; st.style.display = 'block'; return; }
-    google.script.run.withSuccessHandler(function() {
-      google.script.run.withSuccessHandler(function(res) {
-        st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger');
-        st.textContent = (res && res.success) ? 'Přihláška uložena!' : (res ? res.message : 'Chyba.');
-        st.style.display = 'block'; checkExisting();
-      }).submitEntry(authToken, { jmeno: jm, soutez: s, vaha: v, poznamka: p });
-    }).cancelEntry(authToken, jm, s);
+    btn.disabled = true; st.style.display = 'none';
+    google.script.run.withSuccessHandler(function(res) {
+      btn.disabled = false;
+      st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger');
+      st.textContent = (res && res.success) ? 'Přihláška uložena!' : (res ? res.message : 'Chyba.');
+      st.style.display = 'block';
+      if (res && res.success) checkExisting();
+    }).withFailureHandler(function(err) {
+      btn.disabled = false;
+      st.className = 'alert alert-danger'; st.textContent = 'Chyba: ' + err.message; st.style.display = 'block';
+    }).submitEntry(authToken, { jmeno: jm, soutez: s, vaha: v, poznamka: p });
   }
 
   function cancelRegistration() {
@@ -887,6 +912,8 @@
       st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger');
       st.textContent = (res && res.success) ? 'Odhlášeno.' : (res ? res.message : 'Chyba.');
       st.style.display = 'block'; checkExisting();
+    }).withFailureHandler(function(err) {
+      st.className = 'alert alert-danger'; st.textContent = 'Chyba: ' + err.message; st.style.display = 'block';
     }).cancelEntry(authToken, jm, s);
   }
 
@@ -904,7 +931,7 @@
           pl = '<span class="badge badge-paid">Zaplaceno ✓</span>';
         } else {
           var qr = generateSpaydQr(appData.iban, c, e.jmeno + ' startovne ' + s);
-          pl = '<span class="badge badge-unpaid">Nezaplaceno</span> <button class="btn-sm" style="background:#0284c7; color:white;" onclick="toggleRowQr(' + i + ')">QR (' + c + ' Kč)</button><div id="row-qr-' + i + '" style="display:none; margin-top:8px; text-align:center;"><img src="' + qr + '" style="max-width:150px;"></div>';
+          pl = '<span class="badge badge-unpaid">Nezaplaceno</span> <button class="btn-sm" style="background:#0284c7; color:white;" onclick="toggleRowQr(' + i + ')">QR (' + c + ' Kč)</button><div id="row-qr-' + i + '" style="display:none; margin-top:8px; text-align:center;"><img src="' + escapeHtml(qr) + '" style="max-width:150px;"></div>';
         }
         tb.innerHTML += '<tr><td><strong>' + escapeHtml(e.jmeno) + '</strong></td><td>' + escapeHtml(normalizeWeight(e.vaha)) + '</td><td>' + pl + '</td></tr>';
       });
@@ -920,7 +947,7 @@
     if (!a) return;
     document.getElementById('fee-badge-container').innerHTML = a.zaplacenoAktualniRok ? '<span class="badge badge-paid">✓ Příspěvek ' + appData.aktualniRok + ' ZAPLACEN</span>' : '<span class="badge badge-unpaid">! Příspěvek ' + appData.aktualniRok + ' NEUHRAZEN</span>';
     document.getElementById('fee-qr-card').style.display = a.zaplacenoAktualniRok ? 'none' : 'block';
-    document.getElementById('fee-history-list').innerHTML = 'Uhrazené roky: <strong>' + (a.zaplaceneRoky.length ? a.zaplaceneRoky.join(', ') : 'Žádné') + '</strong>';
+    document.getElementById('fee-history-list').innerHTML = 'Uhrazené roky: <strong>' + escapeHtml(a.zaplaceneRoky.length ? a.zaplaceneRoky.join(', ') : 'Žádné') + '</strong>';
     var kh = '<strong>Konto:</strong> ' + formatKontoBadge(a.kontoZustatek);
     (a.kontoPohyby || []).slice(0, 6).forEach(function(p) { kh += '<div style="font-size:12px; margin-top:4px;">' + escapeHtml(p.datum) + ' | <strong>' + (p.castka > 0 ? '+' : '') + p.castka + ' Kč</strong> | ' + escapeHtml(p.typ) + (p.poznamka ? ' (' + escapeHtml(p.poznamka) + ')' : '') + '</div>'; });
     document.getElementById('fee-konto-detail').innerHTML = kh;
@@ -942,7 +969,7 @@
         if (c === 0) {
           payCell = '<span class="badge badge-oddil">Bez startovného</span>';
         } else {
-          var kb = e.startovneZaplaceno ? '' : ' <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="chargeEntryToKonto(' + e.rowIndex + ',\'' + e.jmeno.replace(/'/g, "\\'") + '\',\'' + s.replace(/'/g, "\\'") + '\',' + c + ')">Na konto (-' + c + ')</button>';
+          var kb = e.startovneZaplaceno ? '' : ' <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="chargeEntryToKonto(' + e.rowIndex + ',\'' + escapeJsStr(e.jmeno) + '\',\'' + escapeJsStr(s) + '\',' + c + ')">Na konto (-' + c + ')</button>';
           payCell = '<span class="badge ' + (e.startovneZaplaceno ? 'badge-paid' : 'badge-unpaid') + ' clickable-badge" onclick="adminTogglePay(' + e.rowIndex + ',' + e.startovneZaplaceno + ')">' + (e.startovneZaplaceno ? 'Zaplaceno ✓' : 'Nezaplaceno ✗') + '</span>' + kb;
         }
         tb.innerHTML += '<tr><td>' + escapeHtml(e.jmeno) + '</td><td>' + escapeHtml(e.rok) + '</td><td>' + escapeHtml(e.vaha) + '</td><td>' + payCell + '</td><td><span style="font-size:12px; color:#475569;">' + escapeHtml(e.zadal || '–') + '</span></td></tr>';
@@ -962,14 +989,18 @@
   function sendOfficialMail() {
     var r = document.getElementById('admin-email').value, s = document.getElementById('admin-soutez').value, v = document.getElementById('admin-vedouci').value, st = document.getElementById('admin-status');
     if (!r || !v) { st.className = 'alert alert-danger'; st.textContent = 'Zadejte e-mail i vedoucího.'; st.style.display = 'block'; return; }
-    google.script.run.withSuccessHandler(function() { st.className = 'alert alert-success'; st.textContent = 'Odesláno!'; st.style.display = 'block'; }).sendOfficialEmail(authToken, { emailRecipient: r, soutez: s, vedouci: v, zavodnici: currentEntries });
+    google.script.run.withSuccessHandler(function() {
+      st.className = 'alert alert-success'; st.textContent = 'Odesláno!'; st.style.display = 'block';
+    }).withFailureHandler(function(err) {
+      st.className = 'alert alert-danger'; st.textContent = 'Chyba: ' + err.message; st.style.display = 'block';
+    }).sendOfficialEmail(authToken, { emailRecipient: r, soutez: s, vedouci: v, zavodnici: currentEntries });
   }
 
   function renderAdminMembersTable() {
     var tb = document.querySelector('#admin-members-table tbody'); if (!tb || !appData) return; tb.innerHTML = '';
     appData.zavodnici.forEach(function(z) {
-      var jm = z.jmeno.replace(/'/g, "\\'");
-      tb.innerHTML += '<tr><td><strong>' + escapeHtml(z.jmeno) + '</strong></td><td>' + (z.zaplacenoAktualniRok ? '<span class="badge badge-paid">' + appData.aktualniRok + ' ✓</span>' : '<span class="badge badge-unpaid">DLUH</span>') + '</td><td>' + (z.zaplaceneRoky.join(', ') || '–') + '</td><td><button class="btn-sm btn-primary" onclick="recordFee(\'' + jm + '\',' + appData.aktualniRok + ')">+ ' + appData.aktualniRok + '</button> <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="payFeeFromKonto(\'' + jm + '\',' + appData.aktualniRok + ')">Z konta</button> <button class="btn-sm" style="background:#e2e8f0;" onclick="recordFee(\'' + jm + '\',' + (appData.aktualniRok + 1) + ')">+ ' + (appData.aktualniRok + 1) + '</button></td></tr>';
+      var jm = escapeJsStr(z.jmeno);
+      tb.innerHTML += '<tr><td><strong>' + escapeHtml(z.jmeno) + '</strong></td><td>' + (z.zaplacenoAktualniRok ? '<span class="badge badge-paid">' + appData.aktualniRok + ' ✓</span>' : '<span class="badge badge-unpaid">DLUH</span>') + '</td><td>' + escapeHtml(z.zaplaceneRoky.join(', ') || '–') + '</td><td><button class="btn-sm btn-primary" onclick="recordFee(\'' + jm + '\',' + appData.aktualniRok + ')">+ ' + appData.aktualniRok + '</button> <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="payFeeFromKonto(\'' + jm + '\',' + appData.aktualniRok + ')">Z konta</button> <button class="btn-sm" style="background:#e2e8f0;" onclick="recordFee(\'' + jm + '\',' + (appData.aktualniRok + 1) + ')">+ ' + (appData.aktualniRok + 1) + '</button></td></tr>';
     });
   }
   function recordFee(jm, r) { if (confirm('Zapsat ' + r + ' pro ' + jm + '?')) google.script.run.withSuccessHandler(loadPortalData).addMembershipPayment(authToken, jm, r, appData.castkaPrispevky); }
@@ -989,8 +1020,10 @@
     var jm = document.getElementById('konto-zavodnik').value, c = document.getElementById('konto-castka').value, t = document.getElementById('konto-typ').value, p = document.getElementById('konto-poznamka').value, st = document.getElementById('konto-form-status');
     if (!jm || !c) { st.className = 'alert alert-danger'; st.textContent = 'Vyberte člena a částku.'; st.style.display = 'block'; return; }
     google.script.run.withSuccessHandler(function(res) {
-      st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger'); st.textContent = (res && res.success) ? 'Zapsáno.' : 'Chyba.'; st.style.display = 'block';
+      st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger'); st.textContent = (res && res.success) ? 'Zapsáno.' : (res ? res.message : 'Chyba.'); st.style.display = 'block';
       if (res && res.success) { document.getElementById('konto-castka').value = ''; document.getElementById('konto-poznamka').value = ''; loadAdminKonto(); }
+    }).withFailureHandler(function(err) {
+      st.className = 'alert alert-danger'; st.textContent = 'Chyba: ' + err.message; st.style.display = 'block';
     }).adminAddKontoEntry(authToken, { jmeno: jm, castka: c, typ: t, poznamka: p });
   }
 
@@ -1017,8 +1050,10 @@
       btn.disabled = false; btn.textContent = '💾 Uložit na Disk a otevřít PDF';
       if (res && res.success) {
         st.className = 'alert alert-success';
-        st.innerHTML = '✓ ' + escapeHtml(res.cislo) + ' (' + res.celkemKc + ' Kč) uložen!' + (res.pripsanoNaKonto ? ' Připsáno na konto.' : '') + ' <a href="' + res.pdfUrl + '" target="_blank">Otevřít PDF</a>';
+        st.innerHTML = '✓ ' + escapeHtml(res.cislo) + ' (' + res.celkemKc + ' Kč) uložen!' + (res.pripsanoNaKonto ? ' Připsáno na konto.' : '') + ' <a href="' + escapeHtml(res.pdfUrl) + '" target="_blank">Otevřít PDF</a>';
         st.style.display = 'block'; window.open(res.pdfUrl, '_blank');
+      } else {
+        st.className = 'alert alert-danger'; st.textContent = res ? res.message : 'Chyba při uložení.'; st.style.display = 'block';
       }
     }).withFailureHandler(function(err) {
       btn.disabled = false; btn.textContent = '💾 Uložit na Disk a otevřít PDF';
@@ -1054,7 +1089,7 @@
       var btns = (m.kategorie !== 'ZAVODNIK' ? '<button class="btn-sm" style="background:#dcfce7;" onclick="changeMemberMode(' + m.rowIndex + ',\'ZAVODNIK\')">Licence</button>' : '') +
         (m.kategorie !== 'CLEN' ? '<button class="btn-sm" style="background:#fef08a;" onclick="changeMemberMode(' + m.rowIndex + ',\'CLEN\')">Člen</button>' : '') +
         (m.kategorie !== 'ODDIL' ? '<button class="btn-sm" style="background:#e0f2fe;" onclick="changeMemberMode(' + m.rowIndex + ',\'ODDIL\')">Oddíl</button>' : '') +
-        '<button class="btn-sm" style="background:#fee2e2; color:#b91c1c;" onclick="confirmTerminateMembership(' + m.rowIndex + ',\'' + m.celeJmeno.replace(/'/g, "\\'") + '\')">✕</button>';
+        '<button class="btn-sm" style="background:#fee2e2; color:#b91c1c;" onclick="confirmTerminateMembership(' + m.rowIndex + ',\'' + escapeJsStr(m.celeJmeno) + '\')">✕</button>';
       tb.innerHTML += '<tr><td><strong>' + escapeHtml(m.celeJmeno) + '</strong><br><span style="font-size:11px; color:#64748b;">' + escapeHtml(rcNorm) + (dob ? ' (' + dob.cz + ')' : '') + '</span></td><td>' + ((m.telefon ? '📞 ' + escapeHtml(m.telefon) + '<br>' : '') + (m.mail ? '✉️ ' + escapeHtml(m.mail) : '') || '–') + '</td><td>' + escapeHtml(adresaTxt) + '</td><td>' + role + '</td><td>' + rez + '</td><td>' + btns + '</td></tr>';
     });
   }
@@ -1077,7 +1112,7 @@
       btn.disabled = false; btn.textContent = '📥 Stáhnout Excel (.xlsx)';
       if (res && res.success) {
         st.className = 'alert alert-success';
-        st.innerHTML = '✓ Vygenerováno (' + res.pocetClenu + ' členů). <a href="' + res.downloadXlsxUrl + '" target="_blank">Stáhnout .XLSX</a>';
+        st.innerHTML = '✓ Vygenerováno (' + res.pocetClenu + ' členů). <a href="' + escapeHtml(res.downloadXlsxUrl) + '" target="_blank">Stáhnout .XLSX</a>';
         st.style.display = 'block';
         window.open(res.downloadXlsxUrl, '_blank');
       }
