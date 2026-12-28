@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
   <link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
   <meta name="robots" content="noindex, nofollow">
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbxCDXZw8aNf78bR1F87pJgOgMHglJ-hgmSOvf4-NLkJVBV3vJsBeSnMpF6X5pxRiJgb/exec';
@@ -49,9 +49,9 @@
   <meta charset="UTF-8">
   <title>Powerlifting Jihlava</title>
   <style>
-- { box-sizing: border-box; }
+    * { box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; margin: 0; padding: 12px; color: #1e293b; overflow-x: hidden; max-width: 100%; }
-    .container { max-width: 920px; margin: 0 auto; background: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); width: 100%; }
+    .container { max-width: 920px; margin: 0 auto; background: #ffffff; padding: 20px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); width: 100%; position: relative; z-index: 1; }
     h1 { font-size: 20px; margin-top: 0; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; }
     h2 { font-size: 16px; margin: 20px 0 10px 0; color: #334155; }
     .user-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; font-size: 13px; }
@@ -94,27 +94,33 @@
     .filter-pill { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; color: #475569; }
     .filter-pill.active { background: #0f172a; color: white; border-color: #0f172a; }
     .filter-count { font-size: 12px; font-weight: 700; color: #64748b; }
-    .dob-filter-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
-    .dob-filter-box .dob-field { flex: 1 1 150px; }
+    .dob-filter-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .dob-filter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .dob-filter-box .dob-field { flex: 1 1 170px; }
     .dob-filter-box label { font-size: 12px; margin-bottom: 4px; }
-    .dob-filter-box input[type="date"] { padding: 7px 10px; font-size: 13px; background: #fff; }
+    .dob-filter-box input[type="date"], .dob-filter-box select { padding: 7px 10px; font-size: 13px; background: #fff; }
     .dob-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .export-cols-box { border-top: 1px solid #e2e8f0; padding-top: 10px; }
+    .export-cols-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: #475569; }
+    .export-cols-grid { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .export-cols-grid label { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 12px; font-weight: 500; color: #334155; cursor: pointer; }
+    .export-cols-grid input[type="checkbox"] { width: auto; margin: 0; padding: 0; }
     .login-box { max-width: 420px; margin: 20px auto; text-align: center; }
     .konto-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 13px; }
     body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background-image: url('logo-bg.png');
-  background-repeat: no-repeat;
-  background-position: center center;
-  background-size: min(850px, 92vw);
-  filter: invert(1) hue-rotate(180deg);
-  mix-blend-mode: multiply;
-  opacity: 0.08;
-  pointer-events: none;
-  z-index: 0;
-}
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url('logo-bg.png');
+      background-repeat: no-repeat;
+      background-position: center center;
+      background-size: min(850px, 92vw);
+      filter: invert(1) hue-rotate(180deg);
+      mix-blend-mode: multiply;
+      opacity: 0.08;
+      pointer-events: none;
+      z-index: 0;
+    }
   </style>
 </head>
 <body>
@@ -320,22 +326,49 @@
         </div>
 
         <div class="dob-filter-box">
-          <div class="dob-field">
-            <label for="dob-from">Datum narození od</label>
-            <input type="date" id="dob-from" onchange="renderMembersTable()">
+          <div class="dob-filter-row">
+            <div class="dob-field">
+              <label for="dob-cutoff">Hraniční datum narození</label>
+              <input type="date" id="dob-cutoff" value="2007-01-01" onchange="renderMembersTable()">
+            </div>
+            <div class="dob-field">
+              <label for="dob-mode">Filtr podle věku</label>
+              <select id="dob-mode" onchange="renderMembersTable()">
+                <option value="all">Všichni (bez omezení věku)</option>
+                <option value="younger">Mladší (narození od data včetně ≥)</option>
+                <option value="older">Starší (narození před datem &lt;)</option>
+              </select>
+            </div>
+            <div class="dob-actions">
+              <button class="btn-sm" style="background:#e2e8f0; color:#334155; padding:8px 12px; font-size:12px;" onclick="clearDobFilter()">Zrušit filtr</button>
+              <button class="btn-sm btn-success" style="padding:8px 12px; font-size:12px;" onclick="exportFilteredMembersCsv()">📊 Export Excel (.csv)</button>
+              <button class="btn-sm btn-primary" style="padding:8px 12px; font-size:12px;" onclick="printFilteredMembers()">🖨️ Tisk / PDF</button>
+            </div>
           </div>
-          <div class="dob-field">
-            <label for="dob-to">Datum narození do</label>
-            <input type="date" id="dob-to" onchange="renderMembersTable()">
-          </div>
-          <div class="dob-actions">
-            <button class="btn-sm" style="background:#e2e8f0; color:#334155; padding:8px 12px; font-size:12px;" onclick="clearDobFilter()">Vymazat filtr</button>
-            <button class="btn-sm btn-success" style="padding:8px 12px; font-size:12px;" onclick="exportFilteredMembersCsv()">📊 Export Excel (.csv)</button>
-            <button class="btn-sm btn-primary" style="padding:8px 12px; font-size:12px;" onclick="printFilteredMembers()">🖨️ Tisk / PDF</button>
+
+          <div class="export-cols-box">
+            <div class="export-cols-header">
+              <span>Údaje v exportu / tisku:</span>
+              <div>
+                <button type="button" class="btn-sm" style="background:#dbeafe; color:#1d4ed8;" onclick="applyExportPreset('dotace')">📋 Předvolba: Dotace</button>
+                <button type="button" class="btn-sm" style="background:#e2e8f0; color:#334155;" onclick="applyExportPreset('vse')">Všechny údaje</button>
+              </div>
+            </div>
+            <div class="export-cols-grid">
+              <label><input type="checkbox" id="col-idx" checked> Poř. č. (#)</label>
+              <label><input type="checkbox" id="col-jmeno" checked> Jméno</label>
+              <label><input type="checkbox" id="col-prijmeni" checked> Příjmení</label>
+              <label><input type="checkbox" id="col-dob" checked> Datum narození</label>
+              <label><input type="checkbox" id="col-adresa" checked> Úplná adresa</label>
+              <label><input type="checkbox" id="col-rc"> Rodné číslo</label>
+              <label><input type="checkbox" id="col-telefon"> Telefon</label>
+              <label><input type="checkbox" id="col-mail"> E-mail</label>
+              <label><input type="checkbox" id="col-poznamka"> Poznámka (Závodník)</label>
+            </div>
           </div>
         </div>
 
-        <div style="overflow-x:auto;"><table class="roster-table"><thead><tr><th>Jméno</th><th>Kontakt</th><th>Město</th><th>Role</th><th>Režim</th><th>Správa</th></tr></thead><tbody id="all-members-tbody"></tbody></table></div>
+        <div style="overflow-x:auto;"><table class="roster-table"><thead><tr><th>Jméno</th><th>Kontakt</th><th>Adresa</th><th>Role</th><th>Režim</th><th>Správa</th></tr></thead><tbody id="all-members-tbody"></tbody></table></div>
 
         <h2 style="margin-top:30px;">+ Nový člen</h2>
         <div class="form-row"><div class="form-group"><label>Jméno *</label><input type="text" id="m-jmeno"></div><div class="form-group"><label>Příjmení *</label><input type="text" id="m-prijmeni"></div></div>
@@ -385,6 +418,9 @@
   var currentWeightMode = 'standard';
 
   function cleanStr(s) { return String(s || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ' ').toLowerCase().trim(); }
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
   function isParaCompetition(soutez) { return cleanStr(soutez).indexOf('para') !== -1; }
   function getStartovneFee(soutez, ind) {
     var c = cleanStr(soutez);
@@ -428,28 +464,57 @@
     return s;
   }
 
+  function normalizeRcDigits(rcRaw) {
+    var d = String(rcRaw || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (d.length >= 6 && d.length < 9) {
+      while (d.length < 10) d = '0' + d;
+      return d;
+    }
+    if (d.length === 9) {
+      var yy = parseInt(d.substring(0, 2), 10);
+      var mmRaw = parseInt(d.substring(2, 4), 10);
+      var ddRaw = parseInt(d.substring(4, 6), 10);
+      var mm = mmRaw > 50 ? mmRaw - 50 : mmRaw;
+      var valid9 = (yy >= 20 && yy <= 53) && (mm >= 1 && mm <= 12) && (ddRaw >= 1 && ddRaw <= 31);
+      if (!valid9) return '0' + d;
+    }
+    return d;
+  }
+
   function parseDobFromRc(rc) {
-    var d = String(rc || '').replace(/\D/g, '');
+    var d = normalizeRcDigits(rc);
     if (d.length < 6) return null;
     var yy = parseInt(d.substring(0, 2), 10);
     var mm = parseInt(d.substring(2, 4), 10);
     var dd = parseInt(d.substring(4, 6), 10);
-    if (mm > 70) mm -= 70;
-    else if (mm > 50) mm -= 50;
-    else if (mm > 20) mm -= 20;
+
+    if (mm > 50) mm -= 50;
+    if (mm > 20) mm -= 20;
+    if (dd > 50) dd -= 50; // EČP cizinců (+50 ke dni, např. 64 -> 14)
+
     if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
-    var year;
-    if (d.length === 9) {
-      year = 1900 + yy;
-    } else if (d.length === 10) {
-      year = (yy >= 54) ? 1900 + yy : 2000 + yy;
-    } else {
-      var curYY = new Date().getFullYear() % 100;
-      year = (yy <= curYY) ? 2000 + yy : 1900 + yy;
-    }
+    var year = (d.length === 9) ? (1900 + yy) : ((yy > 30 ? 1900 : 2000) + yy);
+    var check = new Date(year, mm - 1, dd, 12, 0, 0);
+    if (check.getFullYear() !== year || check.getMonth() !== mm - 1 || check.getDate() !== dd) return null;
+
     var mmStr = (mm < 10 ? '0' : '') + mm;
     var ddStr = (dd < 10 ? '0' : '') + dd;
     return { iso: year + '-' + mmStr + '-' + ddStr, cz: ddStr + '.' + mmStr + '.' + year };
+  }
+
+  function getMemberDob(m) {
+    if (m && m.datumNarozeniIso && m.datumNarozeni) {
+      return { iso: m.datumNarozeniIso, cz: m.datumNarozeni };
+    }
+    return parseDobFromRc(m ? m.rc : '');
+  }
+
+  function getMemberAddress(m) {
+    if (!m) return '';
+    if (m.adresa) return m.adresa;
+    var pscMesto = [m.psc, m.mesto].filter(Boolean).join(' ');
+    return [m.ulice, pscMesto].filter(Boolean).join(', ');
   }
 
   function splitMemberName(m) {
@@ -459,16 +524,61 @@
     return { jmeno: parts[0], prijmeni: parts.slice(1).join(' ') };
   }
 
+  function applyExportPreset(preset) {
+    var isDotace = (preset === 'dotace');
+    document.getElementById('col-idx').checked = true;
+    document.getElementById('col-jmeno').checked = true;
+    document.getElementById('col-prijmeni').checked = true;
+    document.getElementById('col-dob').checked = true;
+    document.getElementById('col-adresa').checked = true;
+    document.getElementById('col-rc').checked = !isDotace;
+    document.getElementById('col-telefon').checked = !isDotace;
+    document.getElementById('col-mail').checked = !isDotace;
+    document.getElementById('col-poznamka').checked = !isDotace;
+  }
+
+  function getSelectedExportColumns() {
+    var cols = [];
+    if (document.getElementById('col-idx').checked) cols.push({ key: 'idx', label: '#' });
+    if (document.getElementById('col-jmeno').checked) cols.push({ key: 'jmeno', label: 'Jméno' });
+    if (document.getElementById('col-prijmeni').checked) cols.push({ key: 'prijmeni', label: 'Příjmení' });
+    if (document.getElementById('col-dob').checked) cols.push({ key: 'dob', label: 'Datum narození' });
+    if (document.getElementById('col-adresa').checked) cols.push({ key: 'adresa', label: 'Úplná adresa trvalého bydliště' });
+    if (document.getElementById('col-rc').checked) cols.push({ key: 'rc', label: 'Rodné číslo' });
+    if (document.getElementById('col-telefon').checked) cols.push({ key: 'telefon', label: 'Telefon' });
+    if (document.getElementById('col-mail').checked) cols.push({ key: 'mail', label: 'E-mail' });
+    if (document.getElementById('col-poznamka').checked) cols.push({ key: 'poznamka', label: 'Poznámka' });
+    return cols;
+  }
+
+  function getMemberColumnValue(m, idx, key) {
+    var nm = splitMemberName(m);
+    var dob = getMemberDob(m);
+    switch (key) {
+      case 'idx': return String(idx + 1);
+      case 'jmeno': return nm.jmeno;
+      case 'prijmeni': return nm.prijmeni;
+      case 'dob': return dob ? dob.cz : '';
+      case 'adresa': return getMemberAddress(m);
+      case 'rc': return normalizeRcDigits(m.rc);
+      case 'telefon': return m.telefon || '';
+      case 'mail': return m.mail || '';
+      case 'poznamka': return (m.isZavodnik || m.kategorie === 'ZAVODNIK') ? 'Závodník' : 'Ne';
+      default: return '';
+    }
+  }
+
   function getDateFilteredMembers() {
-    var fromVal = document.getElementById('dob-from') ? document.getElementById('dob-from').value : '';
-    var toVal = document.getElementById('dob-to') ? document.getElementById('dob-to').value : '';
-    if (!fromVal && !toVal) return cachedAllMembers;
+    var modeEl = document.getElementById('dob-mode');
+    var cutoffEl = document.getElementById('dob-cutoff');
+    var mode = modeEl ? modeEl.value : 'all';
+    var cutoff = cutoffEl ? cutoffEl.value : '';
+    if (mode === 'all' || !cutoff) return cachedAllMembers;
+
     return cachedAllMembers.filter(function(m) {
-      var dob = parseDobFromRc(m.rc);
-      if (!dob) return false;
-      if (fromVal && dob.iso < fromVal) return false;
-      if (toVal && dob.iso > toVal) return false;
-      return true;
+      var dob = getMemberDob(m);
+      if (!dob || !dob.iso) return false;
+      return mode === 'younger' ? (dob.iso >= cutoff) : (dob.iso < cutoff);
     });
   }
 
@@ -483,27 +593,34 @@
   }
 
   function clearDobFilter() {
-    if (document.getElementById('dob-from')) document.getElementById('dob-from').value = '';
-    if (document.getElementById('dob-to')) document.getElementById('dob-to').value = '';
+    if (document.getElementById('dob-mode')) document.getElementById('dob-mode').value = 'all';
     renderMembersTable();
+  }
+
+  function getDobFilterSummary() {
+    var mode = document.getElementById('dob-mode').value;
+    var cutoff = document.getElementById('dob-cutoff').value;
+    var fmtDate = function(iso) { if (!iso) return '–'; var p = iso.split('-'); return p[2] + '.' + p[1] + '.' + p[0]; };
+    if (mode === 'all' || !cutoff) return { label: 'Bez omezení věku', fileSlug: 'vsichni' };
+    if (mode === 'younger') return { label: 'Mladší – narození od ' + fmtDate(cutoff) + ' včetně', fileSlug: 'mladsi-od-' + cutoff };
+    return { label: 'Starší – narození před ' + fmtDate(cutoff), fileSlug: 'starsi-pred-' + cutoff };
   }
 
   function exportFilteredMembersCsv() {
     var list = getCurrentlyFilteredMembers();
     if (!list.length) { alert('Pro zvolená kritéria nebyl nalezen žádný člen.'); return; }
-    var rows = [['Jméno', 'Příjmení', 'Rodné číslo', 'Datum narození', 'Poznámka (Závodník)']];
-    list.forEach(function(m) {
-      var nm = splitMemberName(m);
-      var dob = parseDobFromRc(m.rc);
-      var isZav = (m.isZavodnik || m.kategorie === 'ZAVODNIK') ? 'Závodník' : 'Ne';
-      rows.push([
-        nm.jmeno,
-        nm.prijmeni,
-        '="' + String(m.rc || '').replace(/"/g, '""') + '"',
-        dob ? dob.cz : '',
-        isZav
-      ]);
+    var cols = getSelectedExportColumns();
+    if (!cols.length) { alert('Vyberte alespoň jeden údaj pro export.'); return; }
+
+    var rows = [cols.map(function(c) { return c.label; })];
+    list.forEach(function(m, idx) {
+      rows.push(cols.map(function(c) {
+        var val = getMemberColumnValue(m, idx, c.key);
+        if (c.key === 'rc' && val) return '="' + String(val).replace(/"/g, '""') + '"';
+        return val;
+      }));
     });
+
     var csv = '\uFEFF' + rows.map(function(r) {
       return r.map(function(v) {
         var s = String(v || '');
@@ -515,10 +632,9 @@
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    var fromVal = document.getElementById('dob-from').value || 'vse';
-    var toVal = document.getElementById('dob-to').value || 'vse';
+    var info = getDobFilterSummary();
     a.href = url;
-    a.download = 'sestava-clenu-' + fromVal + '-do-' + toVal + '.csv';
+    a.download = 'sestava-clenu-' + info.fileSlug + '.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -528,26 +644,26 @@
   function printFilteredMembers() {
     var list = getCurrentlyFilteredMembers();
     if (!list.length) { alert('Pro zvolená kritéria nebyl nalezen žádný člen.'); return; }
-    var fromVal = document.getElementById('dob-from').value;
-    var toVal = document.getElementById('dob-to').value;
-    var catNames = { all: 'Všichni', zavodnici: 'Závodníci', clenove: 'Běžní členové', oddil: 'Oddíl' };
-    var fmtDate = function(iso) { if (!iso) return '–'; var p = iso.split('-'); return p[2] + '.' + p[1] + '.' + p[0]; };
-    var periodTxt = (fromVal || toVal) ? ('Datum narození: ' + fmtDate(fromVal) + ' až ' + fmtDate(toVal)) : 'Bez omezení data narození';
+    var cols = getSelectedExportColumns();
+    if (!cols.length) { alert('Vyberte alespoň jeden údaj pro tisk.'); return; }
 
-    var html = '<!DOCTYPE html><html lang="cs"><head><meta charset="UTF-8"><title>Sestava členů - Powerlifting Jihlava</title><style>' +
+    var catNames = { all: 'Všichni aktivní členové', zavodnici: 'Závodníci', clenove: 'Běžní členové', oddil: 'Oddíl' };
+    var info = getDobFilterSummary();
+
+    var html = '<!DOCTYPE html><html lang="cs"><head><meta charset="UTF-8"><title>Seznam členů - Powerlifting Jihlava</title><style>' +
       'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:20px;color:#0f172a;}' +
       'h1{font-size:18px;margin:0 0 4px 0;} .meta{font-size:12px;color:#475569;margin-bottom:14px;}' +
       'table{width:100%;border-collapse:collapse;font-size:12px;} th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;} th{background:#f1f5f9;}' +
       '</style></head><body>' +
-      '<h1>Powerlifting Jihlava z. s. – Sestava členů</h1>' +
-      '<div class="meta">Kategorie: <strong>' + (catNames[activeMemberFilter] || 'Všichni') + '</strong> | ' + periodTxt + ' | Celkem: <strong>' + list.length + '</strong></div>' +
-      '<table><thead><tr><th>#</th><th>Jméno</th><th>Příjmení</th><th>Rodné číslo</th><th>Datum narození</th><th>Poznámka</th></tr></thead><tbody>';
+      '<h1>Powerlifting Jihlava z. s. (IČO: 72543663) – Seznam aktivních členů</h1>' +
+      '<div class="meta">Skupina: <strong>' + escapeHtml(catNames[activeMemberFilter] || 'Všichni') + '</strong> | ' + escapeHtml(info.label) + ' | Celkem: <strong>' + list.length + '</strong></div>' +
+      '<table><thead><tr>' + cols.map(function(c) { return '<th>' + escapeHtml(c.label) + '</th>'; }).join('') + '</tr></thead><tbody>';
 
     list.forEach(function(m, idx) {
-      var nm = splitMemberName(m);
-      var dob = parseDobFromRc(m.rc);
-      var isZav = (m.isZavodnik || m.kategorie === 'ZAVODNIK') ? 'Závodník' : 'Ne';
-      html += '<tr><td>' + (idx + 1) + '</td><td>' + nm.jmeno + '</td><td>' + nm.prijmeni + '</td><td>' + (m.rc || '–') + '</td><td>' + (dob ? dob.cz : '–') + '</td><td>' + isZav + '</td></tr>';
+      html += '<tr>' + cols.map(function(c) {
+        var val = getMemberColumnValue(m, idx, c.key);
+        return '<td>' + escapeHtml(val || '–') + '</td>';
+      }).join('') + '</tr>';
     });
     html += '</tbody></table></body></html>';
 
@@ -565,7 +681,7 @@
   function loadPortalData() {
     document.getElementById('loading-banner').style.display = 'block';
     google.script.run.withSuccessHandler(initApp).withFailureHandler(function(err) {
-      var b = document.getElementById('loading-banner'); b.className = 'alert alert-danger'; b.innerHTML = '❌ Chyba: ' + err.message;
+      var b = document.getElementById('loading-banner'); b.className = 'alert alert-danger'; b.innerHTML = '❌ Chyba: ' + escapeHtml(err.message);
     }).getInitialData(authToken);
   }
 
@@ -696,6 +812,9 @@
         document.getElementById('bulk-body').value = '';
         previewBulkEmail();
       }
+    }).withFailureHandler(function(err) {
+      btn.disabled = false; btn.textContent = '📨 Odeslat hromadný e-mail';
+      st.className = 'alert alert-danger'; st.textContent = 'Chyba: ' + err.message; st.style.display = 'block';
     }).adminSendBulkEmail(authToken, { groupType: g, soutezNazev: s, subject: sub, body: body });
   }
 
@@ -787,7 +906,7 @@
           var qr = generateSpaydQr(appData.iban, c, e.jmeno + ' startovne ' + s);
           pl = '<span class="badge badge-unpaid">Nezaplaceno</span> <button class="btn-sm" style="background:#0284c7; color:white;" onclick="toggleRowQr(' + i + ')">QR (' + c + ' Kč)</button><div id="row-qr-' + i + '" style="display:none; margin-top:8px; text-align:center;"><img src="' + qr + '" style="max-width:150px;"></div>';
         }
-        tb.innerHTML += '<tr><td><strong>' + e.jmeno + '</strong></td><td>' + normalizeWeight(e.vaha) + '</td><td>' + pl + '</td></tr>';
+        tb.innerHTML += '<tr><td><strong>' + escapeHtml(e.jmeno) + '</strong></td><td>' + escapeHtml(normalizeWeight(e.vaha)) + '</td><td>' + pl + '</td></tr>';
       });
       box.style.display = 'block';
     }).getEntriesForCompetition(authToken, s);
@@ -803,7 +922,7 @@
     document.getElementById('fee-qr-card').style.display = a.zaplacenoAktualniRok ? 'none' : 'block';
     document.getElementById('fee-history-list').innerHTML = 'Uhrazené roky: <strong>' + (a.zaplaceneRoky.length ? a.zaplaceneRoky.join(', ') : 'Žádné') + '</strong>';
     var kh = '<strong>Konto:</strong> ' + formatKontoBadge(a.kontoZustatek);
-    (a.kontoPohyby || []).slice(0, 6).forEach(function(p) { kh += '<div style="font-size:12px; margin-top:4px;">' + p.datum + ' | <strong>' + (p.castka > 0 ? '+' : '') + p.castka + ' Kč</strong> | ' + p.typ + (p.poznamka ? ' (' + p.poznamka + ')' : '') + '</div>'; });
+    (a.kontoPohyby || []).slice(0, 6).forEach(function(p) { kh += '<div style="font-size:12px; margin-top:4px;">' + escapeHtml(p.datum) + ' | <strong>' + (p.castka > 0 ? '+' : '') + p.castka + ' Kč</strong> | ' + escapeHtml(p.typ) + (p.poznamka ? ' (' + escapeHtml(p.poznamka) + ')' : '') + '</div>'; });
     document.getElementById('fee-konto-detail').innerHTML = kh;
     document.getElementById('fee-qr-info').textContent = 'Příspěvek ' + appData.aktualniRok + ': ' + appData.castkaPrispevky + ' Kč (' + jm + ')';
     document.getElementById('fee-qr-img').src = generateSpaydQr(appData.iban, appData.castkaPrispevky, jm + " prispevky " + appData.aktualniRok);
@@ -826,7 +945,7 @@
           var kb = e.startovneZaplaceno ? '' : ' <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="chargeEntryToKonto(' + e.rowIndex + ',\'' + e.jmeno.replace(/'/g, "\\'") + '\',\'' + s.replace(/'/g, "\\'") + '\',' + c + ')">Na konto (-' + c + ')</button>';
           payCell = '<span class="badge ' + (e.startovneZaplaceno ? 'badge-paid' : 'badge-unpaid') + ' clickable-badge" onclick="adminTogglePay(' + e.rowIndex + ',' + e.startovneZaplaceno + ')">' + (e.startovneZaplaceno ? 'Zaplaceno ✓' : 'Nezaplaceno ✗') + '</span>' + kb;
         }
-        tb.innerHTML += '<tr><td>' + e.jmeno + '</td><td>' + e.rok + '</td><td>' + e.vaha + '</td><td>' + payCell + '</td><td><span style="font-size:12px; color:#475569;">' + (e.zadal || '–') + '</span></td></tr>';
+        tb.innerHTML += '<tr><td>' + escapeHtml(e.jmeno) + '</td><td>' + escapeHtml(e.rok) + '</td><td>' + escapeHtml(e.vaha) + '</td><td>' + payCell + '</td><td><span style="font-size:12px; color:#475569;">' + escapeHtml(e.zadal || '–') + '</span></td></tr>';
       });
       det.style.display = 'block'; updateMailPreview();
     }).getEntriesForCompetition(authToken, s);
@@ -850,7 +969,7 @@
     var tb = document.querySelector('#admin-members-table tbody'); if (!tb || !appData) return; tb.innerHTML = '';
     appData.zavodnici.forEach(function(z) {
       var jm = z.jmeno.replace(/'/g, "\\'");
-      tb.innerHTML += '<tr><td><strong>' + z.jmeno + '</strong></td><td>' + (z.zaplacenoAktualniRok ? '<span class="badge badge-paid">' + appData.aktualniRok + ' ✓</span>' : '<span class="badge badge-unpaid">DLUH</span>') + '</td><td>' + (z.zaplaceneRoky.join(', ') || '–') + '</td><td><button class="btn-sm btn-primary" onclick="recordFee(\'' + jm + '\',' + appData.aktualniRok + ')">+ ' + appData.aktualniRok + '</button> <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="payFeeFromKonto(\'' + jm + '\',' + appData.aktualniRok + ')">Z konta</button> <button class="btn-sm" style="background:#e2e8f0;" onclick="recordFee(\'' + jm + '\',' + (appData.aktualniRok + 1) + ')">+ ' + (appData.aktualniRok + 1) + '</button></td></tr>';
+      tb.innerHTML += '<tr><td><strong>' + escapeHtml(z.jmeno) + '</strong></td><td>' + (z.zaplacenoAktualniRok ? '<span class="badge badge-paid">' + appData.aktualniRok + ' ✓</span>' : '<span class="badge badge-unpaid">DLUH</span>') + '</td><td>' + (z.zaplaceneRoky.join(', ') || '–') + '</td><td><button class="btn-sm btn-primary" onclick="recordFee(\'' + jm + '\',' + appData.aktualniRok + ')">+ ' + appData.aktualniRok + '</button> <button class="btn-sm" style="background:#fef08a; color:#854d0e;" onclick="payFeeFromKonto(\'' + jm + '\',' + appData.aktualniRok + ')">Z konta</button> <button class="btn-sm" style="background:#e2e8f0;" onclick="recordFee(\'' + jm + '\',' + (appData.aktualniRok + 1) + ')">+ ' + (appData.aktualniRok + 1) + '</button></td></tr>';
     });
   }
   function recordFee(jm, r) { if (confirm('Zapsat ' + r + ' pro ' + jm + '?')) google.script.run.withSuccessHandler(loadPortalData).addMembershipPayment(authToken, jm, r, appData.castkaPrispevky); }
@@ -861,8 +980,8 @@
     google.script.run.withSuccessHandler(function(list) {
       tb.innerHTML = (!list || !list.length) ? '<tr><td colspan="3" style="text-align:center; color:#94a3b8;">Žádné pohyby.</td></tr>' : '';
       (list || []).forEach(function(it) {
-        var h = it.pohyby.slice(0, 5).map(function(p) { return '<div style="font-size:12px;">' + p.datum + ' | <strong>' + (p.castka > 0 ? '+' : '') + p.castka + ' Kč</strong> | ' + p.typ + (p.poznamka ? ' (' + p.poznamka + ')' : '') + '</div>'; }).join('');
-        tb.innerHTML += '<tr><td><strong>' + it.jmeno + '</strong></td><td>' + formatKontoBadge(it.zustatek) + '</td><td>' + h + '</td></tr>';
+        var h = it.pohyby.slice(0, 5).map(function(p) { return '<div style="font-size:12px;">' + escapeHtml(p.datum) + ' | <strong>' + (p.castka > 0 ? '+' : '') + p.castka + ' Kč</strong> | ' + escapeHtml(p.typ) + (p.poznamka ? ' (' + escapeHtml(p.poznamka) + ')' : '') + '</div>'; }).join('');
+        tb.innerHTML += '<tr><td><strong>' + escapeHtml(it.jmeno) + '</strong></td><td>' + formatKontoBadge(it.zustatek) + '</td><td>' + h + '</td></tr>';
       });
     }).adminGetKontoOverview(authToken);
   }
@@ -882,6 +1001,9 @@
       btn.disabled = false; btn.textContent = '🔄 Zkontrolovat banku';
       al.className = 'alert ' + (res.success ? 'alert-success' : 'alert-danger'); al.textContent = res.message; al.style.display = 'block';
       if (res.success && (res.sparovanoPrispevku > 0 || res.sparovanoStartovneho > 0)) loadPortalData();
+    }).withFailureHandler(function(err) {
+      btn.disabled = false; btn.textContent = '🔄 Zkontrolovat banku';
+      al.className = 'alert alert-danger'; al.textContent = 'Chyba: ' + err.message; al.style.display = 'block';
     }).adminSyncFioBankPayments(authToken, 14);
   }
 
@@ -895,9 +1017,12 @@
       btn.disabled = false; btn.textContent = '💾 Uložit na Disk a otevřít PDF';
       if (res && res.success) {
         st.className = 'alert alert-success';
-        st.innerHTML = '✓ ' + res.cislo + ' (' + res.celkemKc + ' Kč) uložen!' + (res.pripsanoNaKonto ? ' Připsáno na konto.' : '') + ' <a href="' + res.pdfUrl + '" target="_blank">Otevřít PDF</a>';
+        st.innerHTML = '✓ ' + escapeHtml(res.cislo) + ' (' + res.celkemKc + ' Kč) uložen!' + (res.pripsanoNaKonto ? ' Připsáno na konto.' : '') + ' <a href="' + res.pdfUrl + '" target="_blank">Otevřít PDF</a>';
         st.style.display = 'block'; window.open(res.pdfUrl, '_blank');
       }
+    }).withFailureHandler(function(err) {
+      btn.disabled = false; btn.textContent = '💾 Uložit na Disk a otevřít PDF';
+      st.className = 'alert alert-danger'; st.textContent = 'Chyba: ' + err.message; st.style.display = 'block';
     }).saveTravelOrder(authToken, { zavodnik: jm, soutez: s, datumCesty: document.getElementById('cp-datum').value, vozidlo: document.getElementById('cp-vozidlo').value || 'Vlastní automobil', trasa: document.getElementById('cp-trasa').value, km: km, sazba: document.getElementById('cp-sazba').value, poznamka: document.getElementById('cp-poznamka').value, pripsatNaKonto: document.getElementById('cp-na-konto').checked });
   }
 
@@ -921,14 +1046,16 @@
       return;
     }
     fl.forEach(function(m) {
-      var dob = parseDobFromRc(m.rc);
+      var dob = getMemberDob(m);
+      var rcNorm = normalizeRcDigits(m.rc);
+      var adresaTxt = getMemberAddress(m) || '–';
       var role = (m.isZavodnik ? '<span class="badge-role">Závodník</span>' : '') + (m.isTrener ? '<span class="badge-role">Trenér</span>' : '') + (m.isRozhodci ? '<span class="badge-role">Rozhodčí</span>' : '') || '<span class="badge-role">Člen</span>';
       var rez = m.kategorie === 'ZAVODNIK' ? '<span class="badge badge-paid">Závodník</span>' : (m.kategorie === 'CLEN' ? '<span class="badge badge-clen">Člen</span>' : '<span class="badge badge-oddil">Oddíl</span>');
       var btns = (m.kategorie !== 'ZAVODNIK' ? '<button class="btn-sm" style="background:#dcfce7;" onclick="changeMemberMode(' + m.rowIndex + ',\'ZAVODNIK\')">Licence</button>' : '') +
         (m.kategorie !== 'CLEN' ? '<button class="btn-sm" style="background:#fef08a;" onclick="changeMemberMode(' + m.rowIndex + ',\'CLEN\')">Člen</button>' : '') +
         (m.kategorie !== 'ODDIL' ? '<button class="btn-sm" style="background:#e0f2fe;" onclick="changeMemberMode(' + m.rowIndex + ',\'ODDIL\')">Oddíl</button>' : '') +
         '<button class="btn-sm" style="background:#fee2e2; color:#b91c1c;" onclick="confirmTerminateMembership(' + m.rowIndex + ',\'' + m.celeJmeno.replace(/'/g, "\\'") + '\')">✕</button>';
-      tb.innerHTML += '<tr><td><strong>' + m.celeJmeno + '</strong><br><span style="font-size:11px; color:#64748b;">' + m.rc + (dob ? ' (' + dob.cz + ')' : '') + '</span></td><td>' + ((m.telefon ? '📞 ' + m.telefon + '<br>' : '') + (m.mail ? '✉️ ' + m.mail : '') || '–') + '</td><td>' + (m.mesto || '–') + '</td><td>' + role + '</td><td>' + rez + '</td><td>' + btns + '</td></tr>';
+      tb.innerHTML += '<tr><td><strong>' + escapeHtml(m.celeJmeno) + '</strong><br><span style="font-size:11px; color:#64748b;">' + escapeHtml(rcNorm) + (dob ? ' (' + dob.cz + ')' : '') + '</span></td><td>' + ((m.telefon ? '📞 ' + escapeHtml(m.telefon) + '<br>' : '') + (m.mail ? '✉️ ' + escapeHtml(m.mail) : '') || '–') + '</td><td>' + escapeHtml(adresaTxt) + '</td><td>' + role + '</td><td>' + rez + '</td><td>' + btns + '</td></tr>';
     });
   }
   function changeMemberMode(r, m) { google.script.run.withSuccessHandler(loadAllMembers).setMemberStatusMode(authToken, r, m); }
@@ -939,14 +1066,26 @@
     google.script.run.withSuccessHandler(function(res) {
       st.className = 'alert ' + (res && res.success ? 'alert-success' : 'alert-danger'); st.textContent = res ? res.message : 'Chyba.'; st.style.display = 'block';
       if (res && res.success) loadAllMembers();
+    }).withFailureHandler(function(err) {
+      st.className = 'alert alert-danger'; st.textContent = 'Chyba: ' + err.message; st.style.display = 'block';
     }).addNewMember(authToken, { jmeno: jm, prijmeni: pr, rc: rc, mail: document.getElementById('m-mail').value, ulice: document.getElementById('m-ulice').value, mesto: document.getElementById('m-mesto').value, psc: document.getElementById('m-psc').value, telefon: document.getElementById('m-telefon').value, isZavodnik: document.getElementById('m-is-zavodnik').checked, isTrener: document.getElementById('m-is-trener').checked, isRozhodci: document.getElementById('m-is-rozhodci').checked, rezim: document.getElementById('m-rezim').value });
   }
   function downloadOfficialCsstExcel() {
     var btn = document.getElementById('btn-csst-export'), st = document.getElementById('csst-export-status');
-    btn.disabled = true; btn.textContent = '⏳ Sestavuji...';
+    btn.disabled = true; btn.textContent = '⏳ Sestavuji...'; st.style.display = 'none';
     google.script.run.withSuccessHandler(function(res) {
       btn.disabled = false; btn.textContent = '📥 Stáhnout Excel (.xlsx)';
-      if (res && res.success) { st.className = 'alert alert-success'; st.innerHTML = '✓ Vygenerováno (' + res.pocetClenu + ' členů). <a href="' + res.downloadXlsxUrl + '" target="_blank">Stáhnout .XLSX</a>'; st.style.display = 'block'; window.open(res.downloadXlsxUrl, '_blank'); }
+      if (res && res.success) {
+        st.className = 'alert alert-success';
+        st.innerHTML = '✓ Vygenerováno (' + res.pocetClenu + ' členů). <a href="' + res.downloadXlsxUrl + '" target="_blank">Stáhnout .XLSX</a>';
+        st.style.display = 'block';
+        window.open(res.downloadXlsxUrl, '_blank');
+      }
+    }).withFailureHandler(function(err) {
+      btn.disabled = false; btn.textContent = '📥 Stáhnout Excel (.xlsx)';
+      st.className = 'alert alert-danger';
+      st.textContent = '❌ Chyba exportu: ' + err.message;
+      st.style.display = 'block';
     }).exportCsstOfficialExcel(authToken);
   }
 </script>
